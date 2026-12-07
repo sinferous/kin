@@ -14,7 +14,7 @@ node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.node.json --com
 node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.tc.web.json --composite false
 
 # Kin tests
-node node_modules/vitest/vitest.mjs run src/main/kin src/shared/kin
+node node_modules/vitest/vitest.mjs run src/main/kin src/shared/kin src/renderer/src/kin
 ```
 
 electron-vite reloads the renderer on save, but not the main process: restart dev after a change in `src/main`.
@@ -32,6 +32,16 @@ Kin data on disk (in the profile folder, `userData/kin/`):
 - `google-calendar.bin`: the Google app and sign-in, encrypted by Windows (safeStorage, DPAPI); never copy it off the PC
 - `calendar-alerts.json`: which meeting alerts already showed (no secrets)
 
+## Kin player
+
+The Today column's player (`src/renderer/src/kin/player/`) is one Orca browser page, made through the
+Browser pane's own path (`window.api.browser.preparePageAttach`, page id `kin-player`, the default
+browser profile), so logins are shared and the guest rules are upstream's. It is never unmounted:
+it sits over the TV screen while the column shows, and waits off-screen, still playing, while it is
+closed. The TV shows only the video: an inserted style hides the rest of the YouTube page and turns
+scrolling off, and a link away from a video goes back. Searches run in main
+(`src/main/kin/player/`, the browser profile's session) and list their videos under the TV.
+
 ## Upstream files Kin changes
 
 Merge conflicts can only happen in these. Keep each change small and marked with a `Kin` comment.
@@ -46,7 +56,6 @@ Merge conflicts can only happen in these. Keep each change small and marked with
 | `src/main/telemetry/client.ts`                                                                                      | PostHog off                                                                                                                       |
 | `src/main/tray/system-tray.ts`                                                                                      | tray name                                                                                                                         |
 | `src/shared/app-lifecycle/identity/app-icon.ts`                                                                     | app icon choices renamed (Kin cobalt, ink, paper)                                                                                 |
-| `src/main/window/attach-main-window-services.ts`                                                                    | allows `display-capture` (mini TV)                                                                                                |
 | `src/main/ipc/register-core-handlers/register-core-handlers.ts`, `src/preload/index.ts`, `src/preload/api-types.ts` | Kin IPC and `window.api.kin`                                                                                                      |
 | `src/renderer/src/app-shell/AppWorkspaceShell.tsx`                                                                  | Kin top bar and Today column around the workspace                                                                                 |
 | `src/renderer/src/components/app-rail/app-rail-layout.ts`                                                           | app rail off                                                                                                                      |

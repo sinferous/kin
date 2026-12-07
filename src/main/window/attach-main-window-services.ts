@@ -185,9 +185,7 @@ export async function attachMainWindowServices(
   registerRuntimeWindowLifecycle(mainWindow, runtime)
 
   installPluginDesktopFrameServices(mainWindow, store)
-  // Kin: 'display-capture' for the mini TV. Kin's display-media handler only hands out the
-  // window it just matched to the playing video (kin-media-service); every other request gets none.
-  const allowedPermissions = new Set(['media', 'fullscreen', 'pointerLock', 'display-capture'])
+  const allowedPermissions = new Set(['media', 'fullscreen', 'pointerLock'])
   mainWindow.webContents.session.setPermissionRequestHandler(
     (_webContents, permission, callback, details) => {
       // Plugin srcdoc frames share this session but never the app's trust.

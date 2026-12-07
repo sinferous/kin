@@ -358,7 +358,7 @@
   }
 }
 
-/* Video: a mini TV with the live picture, or the thumbnail when it cannot show it. */
+/* Video: a mini TV with the thumbnail. The Kin player lays its page over the same screen. */
 .kin-tv {
   position: relative;
   padding: 6px;
@@ -376,19 +376,12 @@
   overflow: hidden;
   background: #000;
 }
-.kin-tv-screen img,
-.kin-tv-screen canvas {
+.kin-tv-screen img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.kin-tv-screen canvas {
-  opacity: 0;
-}
-.kin-tv-screen canvas.is-live {
-  opacity: 1;
 }
 .kin-tv-screen.is-paused img {
   filter: brightness(0.6);
@@ -420,6 +413,87 @@
 }
 .kin-ctrl-main:disabled {
   opacity: 0.4;
+}
+
+/* Kin player: address line, the screen's note (no video yet, or an error), and search results. */
+.kin-player-address {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.kin-player-address:focus-within {
+  border-color: var(--ring);
+}
+.kin-player-address input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  outline: none;
+  font-size: 12px;
+  color: var(--foreground);
+}
+.kin-tv-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.6);
+}
+.kin-results {
+  margin-top: 16px;
+}
+.kin-results-note {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-result {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 4px;
+  margin: 0 -4px;
+  border-radius: 8px;
+  text-align: left;
+}
+.kin-result:hover,
+.kin-result.is-current {
+  background: var(--accent);
+}
+.kin-result img {
+  width: 72px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--muted);
+}
+.kin-result-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground);
+}
+.kin-result-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--muted-foreground);
 }
 
 /* ---------- Kin Pane button menu ---------- */

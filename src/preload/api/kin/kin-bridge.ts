@@ -14,6 +14,7 @@ import {
   type KinCalendarAction,
   type KinCalendarState
 } from '../../../shared/kin/kin-calendar-types'
+import { KIN_PLAYER_CHANNELS, type KinVideoResult } from '../../../shared/kin/kin-player-types'
 import type { PreloadApi } from '../../api-types'
 
 export const kinApi = {
@@ -28,9 +29,7 @@ export const kinApi = {
       return () => {
         ipcRenderer.removeListener(KIN_MEDIA_CHANNELS.update, handler)
       }
-    },
-    findVideoWindow: (title: string): Promise<boolean> =>
-      ipcRenderer.invoke(KIN_MEDIA_CHANNELS.findVideoWindow, title)
+    }
   },
   reminders: {
     list: (): Promise<KinReminder[]> => ipcRenderer.invoke(KIN_REMINDER_CHANNELS.list),
@@ -64,5 +63,9 @@ export const kinApi = {
       }
     },
     join: (key: string): Promise<void> => ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.join, key)
+  },
+  player: {
+    search: (query: string, partition: string): Promise<KinVideoResult[]> =>
+      ipcRenderer.invoke(KIN_PLAYER_CHANNELS.search, query, partition)
   }
 } satisfies PreloadApi['kin']

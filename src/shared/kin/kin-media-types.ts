@@ -38,7 +38,5 @@ export const KIN_MEDIA_CHANNELS = {
   subscribe: 'kin:media:subscribe',
   unsubscribe: 'kin:media:unsubscribe',
   command: 'kin:media:command',
-  update: 'kin:media:update',
-  /** Finds the window that shows the playing video, for the mini TV. */
-  findVideoWindow: 'kin:media:find-video-window'
+  update: 'kin:media:update'
 } as const

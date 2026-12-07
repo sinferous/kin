@@ -1,6 +1,7 @@
 import type { KinMediaCommand, KinMediaState } from '../../../shared/kin/kin-media-types'
 import type { KinCalendarAction, KinCalendarState } from '../../../shared/kin/kin-calendar-types'
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
+import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
 
 // Kin: renderer API for Kin-only features.
 export type KinApi = {
@@ -9,8 +10,6 @@ export type KinApi = {
     unsubscribe: () => Promise<void>
     command: (command: KinMediaCommand) => Promise<void>
     onUpdate: (listener: (state: KinMediaState) => void) => () => void
-    /** Finds the window showing the playing video and readies it for getDisplayMedia. */
-    findVideoWindow: (title: string) => Promise<boolean>
   }
   reminders: {
     list: () => Promise<KinReminder[]>
@@ -25,5 +24,9 @@ export type KinApi = {
     onUpdate: (listener: (state: KinCalendarState) => void) => () => void
     /** Opens the meeting's video link in the browser. */
     join: (key: string) => Promise<void>
+  }
+  player: {
+    /** YouTube search through a browser profile's session. */
+    search: (query: string, partition: string) => Promise<KinVideoResult[]>
   }
 }

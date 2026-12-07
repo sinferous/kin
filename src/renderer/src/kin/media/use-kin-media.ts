@@ -62,7 +62,10 @@ export function kinMediaAppLabel(app: string): string {
     brave: 'Brave',
     spotify: 'Spotify',
     vlc: 'VLC',
-    zunemusic: 'Media Player'
+    zunemusic: 'Media Player',
+    // Kin's own pages (Browser pane, player); electron is the dev build's name.
+    kin: 'Kin',
+    electron: 'Kin'
   }
   const base = app.split('!').pop() ?? app
   const parts = base

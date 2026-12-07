@@ -1,5 +1,14 @@
 // Kin Desk: top bar with the wordmark, workspaces as tabs, search and page buttons.
-import { CalendarClock, ListTodo, PanelRight, Plus, Search, Settings, Zap } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarClock,
+  ListTodo,
+  PanelRight,
+  Plus,
+  Search,
+  Settings,
+  Zap
+} from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
@@ -34,6 +43,7 @@ export function KinTopBar(): React.JSX.Element {
   const openModal = useAppStore((s) => s.openModal)
   const openTaskPage = useAppStore((s) => s.openTaskPage)
   const openAutomationsPage = useAppStore((s) => s.openAutomationsPage)
+  const openSkillsPage = useAppStore((s) => s.openSkillsPage)
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const todayOpen = useKinDeskStore((s) => s.todayOpen)
   const setTodayOpen = useKinDeskStore((s) => s.setTodayOpen)
@@ -89,6 +99,13 @@ export function KinTopBar(): React.JSX.Element {
           onClick={() => openAutomationsPage()}
         >
           <Zap className="size-4" />
+        </IconButton>
+        <IconButton
+          label="Skills"
+          active={activeView === 'skills'}
+          onClick={() => openSkillsPage()}
+        >
+          <BookOpen className="size-4" />
         </IconButton>
         <IconButton label="Today" active={todayOpen} onClick={() => setTodayOpen(!todayOpen)}>
           {todayOpen ? <PanelRight className="size-4" /> : <CalendarClock className="size-4" />}

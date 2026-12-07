@@ -2,7 +2,6 @@
 import { app, ipcMain } from 'electron'
 import { KIN_MEDIA_CHANNELS, type KinMediaCommand } from '../../shared/kin/kin-media-types'
 import {
-  findKinVideoWindow,
   runKinMediaCommand,
   subscribeKinMedia,
   unsubscribeKinMedia
@@ -20,15 +19,17 @@ import {
   runKinCalendarAction,
   startKinCalendar
 } from './calendar/kin-calendar-service'
+import { KIN_PLAYER_CHANNELS } from '../../shared/kin/kin-player-types'
+import { searchKinVideos } from './player/kin-youtube-search'
 
 export function registerKinHandlers(): void {
+  ipcMain.handle(KIN_PLAYER_CHANNELS.search, (_event, query: unknown, partition: unknown) =>
+    searchKinVideos(query, partition)
+  )
   ipcMain.handle(KIN_MEDIA_CHANNELS.subscribe, (event) => subscribeKinMedia(event.sender))
   ipcMain.handle(KIN_MEDIA_CHANNELS.unsubscribe, (event) => unsubscribeKinMedia(event.sender))
   ipcMain.handle(KIN_MEDIA_CHANNELS.command, (_event, command: KinMediaCommand) =>
     runKinMediaCommand(command)
-  )
-  ipcMain.handle(KIN_MEDIA_CHANNELS.findVideoWindow, (event, title: string) =>
-    findKinVideoWindow(event.sender, title)
   )
   ipcMain.handle(KIN_REMINDER_CHANNELS.list, (event) => listKinReminders(event.sender))
   ipcMain.handle(KIN_REMINDER_CHANNELS.change, (_event, change: KinReminderChange) =>

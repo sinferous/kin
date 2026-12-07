@@ -1,10 +1,12 @@
-// Kin: now-playing block. Music shows its cover on a spinning disc; a video plays live on a
-// mini TV (falls back to its thumbnail). Previous / play-pause / next and mute.
+// Kin: now-playing block. Music shows its cover on a spinning disc, a video its thumbnail on a
+// mini TV. Previous / play-pause / next and mute. While the Kin player is open, it shows instead.
 import { useEffect, useState } from 'react'
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { Pause, Play, SkipBack, SkipForward, Tv, Volume2, VolumeX } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { kinMediaAppLabel, sendKinMediaCommand, useKinMedia } from './use-kin-media'
-import { useKinCoverLook, useKinVideoMirror } from './use-kin-video-mirror'
+import { useKinCoverLook } from './kin-cover-look'
+import { openKinPlayer, useKinPlayer } from '../player/kin-player'
+import { KinPlayerAddress, KinPlayerBlock } from '../player/KinPlayerBlock'
 
 function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -48,28 +50,15 @@ function KinDisc({
 
 function KinMiniTv({
   cover,
-  title,
   playing
 }: {
   cover: string | null
-  title: string
   playing: boolean
 }): React.JSX.Element {
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
-  const live = useKinVideoMirror(canvas, title, playing)
-  useEffect(() => {
-    if (!canvas) {
-      return
-    }
-    const ratio = window.devicePixelRatio || 1
-    canvas.width = Math.round(canvas.clientWidth * ratio)
-    canvas.height = Math.round(canvas.clientHeight * ratio)
-  }, [canvas])
   return (
     <div className="kin-tv" aria-hidden>
       <div className={cn('kin-tv-screen', !playing && 'is-paused')}>
         {cover ? <img src={cover} alt="" /> : null}
-        <canvas ref={setCanvas} className={cn(live && playing && 'is-live')} />
         <i className="kin-tv-glare" />
       </div>
       <i className="kin-tv-stand" />
@@ -77,7 +66,26 @@ function KinMiniTv({
   )
 }
 
+function KinOpenPlayerButton(): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className="kin-icon-btn -my-2 -mr-2"
+      aria-label="Open the player"
+      title="Open the player"
+      onClick={() => void openKinPlayer('')}
+    >
+      <Tv className="size-4" />
+    </button>
+  )
+}
+
 export function KinNowPlaying(): React.JSX.Element {
+  const player = useKinPlayer()
+  return player.open ? <KinPlayerBlock /> : <KinSessionPlaying />
+}
+
+function KinSessionPlaying(): React.JSX.Element {
   const media = useKinMedia()
   const session = media.kind === 'session' ? media : null
   const playing = session?.status === 'Playing'
@@ -87,12 +95,16 @@ export function KinNowPlaying(): React.JSX.Element {
   if (!session) {
     return (
       <div className="kin-player">
-        <div className="kin-label">Now playing</div>
-        <div className="text-[13px] text-muted-foreground">
+        <div className="kin-label flex items-center justify-between">
+          <span>Now playing</span>
+          <KinOpenPlayerButton />
+        </div>
+        <div className="mb-3 text-[13px] text-muted-foreground">
           {media.kind === 'unsupported'
             ? 'Media controls work on Windows only.'
-            : 'Nothing playing. Play a song in Chrome or Spotify and it shows here.'}
+            : 'Nothing playing. Play something in Chrome or Spotify, or here.'}
         </div>
+        <KinPlayerAddress />
       </div>
     )
   }
@@ -102,9 +114,12 @@ export function KinNowPlaying(): React.JSX.Element {
   const progress = duration > 0 ? (shown / duration) * 100 : 0
   return (
     <div className="kin-player">
-      <div className="kin-label">Now playing · {kinMediaAppLabel(session.app)}</div>
+      <div className="kin-label flex items-center justify-between">
+        <span className="truncate">Now playing · {kinMediaAppLabel(session.app)}</span>
+        <KinOpenPlayerButton />
+      </div>
       {cover.isVideo ? (
-        <KinMiniTv cover={cover.art} title={session.title} playing={playing} />
+        <KinMiniTv cover={cover.art} playing={playing} />
       ) : (
         <KinDisc cover={cover.art} spinning={playing} />
       )}
