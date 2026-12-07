@@ -86,6 +86,8 @@ public static class KinAudio {
 # "Chrome._crx_<id>.UserData.Profile1", "Spotify.exe", "SpotifyAB.SpotifyMusic_x!Spotify" -> process name.
 function Get-AudioProcess([string]$aumid) {
   $id = $aumid.ToLowerInvariant()
+  # Kin registers its pages under the app id it inherited from Orca; its audio runs in Kin.exe.
+  if ($id.Contains('stablyai')) { return 'kin' }
   foreach ($known in 'chrome', 'msedge', 'firefox', 'brave', 'opera', 'spotify', 'vlc') {
     if ($id.Contains($known)) { return $known }
   }

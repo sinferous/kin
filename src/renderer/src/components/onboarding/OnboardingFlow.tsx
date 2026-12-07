@@ -157,8 +157,8 @@ export default function OnboardingFlow({
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 text-base font-semibold tracking-tight">
-                <KinMark className="h-7 w-auto shrink-0" />
-                <span>{t('auto.components.onboarding.OnboardingFlow.a249f81538', 'Orca')}</span>
+                {/* Kin: the lockup carries the name, so no separate brand text. */}
+                <KinMark variant="lockup" className="h-7 w-auto shrink-0" />
               </div>
               <OnboardingLanguageSwitcher
                 offer={languageOffer}

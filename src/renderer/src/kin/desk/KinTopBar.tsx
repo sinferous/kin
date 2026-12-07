@@ -55,8 +55,7 @@ export function KinTopBar(): React.JSX.Element {
   return (
     <header className="kin-topbar" data-kin-topbar="">
       <div className="kin-brand">
-        <KinMark className="h-[18px] w-auto" />
-        <span className="kin-wordmark">kin</span>
+        <KinMark variant="lockup" className="h-[20px] w-auto" />
       </div>
       <nav className="kin-tabs" aria-label="Workspaces">
         {tabs.map((tab) => {

@@ -1,10 +1,12 @@
 // Kin: now-playing block. Music shows its cover on a spinning disc, a video its thumbnail on a
-// mini TV. Previous / play-pause / next and mute. While the Kin player is open, it shows instead.
-import { useEffect, useState } from 'react'
+// mini TV (live, when the video plays in a Kin Browser tab). Previous / play-pause / next and mute. While the Kin player is open, it shows instead.
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Pause, Play, SkipBack, SkipForward, Tv, Volume2, VolumeX } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { kinMediaAppLabel, sendKinMediaCommand, useKinMedia } from './use-kin-media'
 import { useKinCoverLook } from './kin-cover-look'
+import { useKinTvMirror } from './use-kin-tv-mirror'
+import { isKinOwnMediaApp } from '../../../../shared/kin/kin-tv-geometry'
 import { openKinPlayer, useKinPlayer } from '../player/kin-player'
 import { KinPlayerAddress, KinPlayerBlock } from '../player/KinPlayerBlock'
 
@@ -50,15 +52,21 @@ function KinDisc({
 
 function KinMiniTv({
   cover,
-  playing
+  playing,
+  live,
+  canvasRef
 }: {
   cover: string | null
   playing: boolean
+  /** The canvas shows the Browser tab's video; the thumbnail waits underneath. */
+  live: boolean
+  canvasRef: RefObject<HTMLCanvasElement | null>
 }): React.JSX.Element {
   return (
     <div className="kin-tv" aria-hidden>
       <div className={cn('kin-tv-screen', !playing && 'is-paused')}>
-        {cover ? <img src={cover} alt="" /> : null}
+        {cover && !live ? <img src={cover} alt="" /> : null}
+        <canvas ref={canvasRef} className={cn('kin-tv-live', live && 'is-live')} />
         <i className="kin-tv-glare" />
       </div>
       <i className="kin-tv-stand" />
@@ -91,6 +99,12 @@ function KinSessionPlaying(): React.JSX.Element {
   const playing = session?.status === 'Playing'
   const position = useLivePosition(session?.positionMs ?? 0, session?.updatedAt ?? 0, playing)
   const cover = useKinCoverLook(session?.coverDataUrl ?? null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  // Only Kin's own pages can be mirrored; Chrome or Spotify keep the thumbnail.
+  const live = useKinTvMirror(
+    playing && session !== null && isKinOwnMediaApp(session.app),
+    canvasRef
+  )
 
   if (!session) {
     return (
@@ -118,8 +132,8 @@ function KinSessionPlaying(): React.JSX.Element {
         <span className="truncate">Now playing · {kinMediaAppLabel(session.app)}</span>
         <KinOpenPlayerButton />
       </div>
-      {cover.isVideo ? (
-        <KinMiniTv cover={cover.art} playing={playing} />
+      {cover.isVideo || live ? (
+        <KinMiniTv cover={cover.art} playing={playing} live={live} canvasRef={canvasRef} />
       ) : (
         <KinDisc cover={cover.art} spinning={playing} />
       )}

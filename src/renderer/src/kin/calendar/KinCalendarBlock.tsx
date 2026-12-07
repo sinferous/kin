@@ -12,16 +12,22 @@ import {
 import { Button } from '@/components/ui/button'
 import { addDays, formatClock, formatDay, startOfDay } from '../reminders/kin-reminder-time'
 import { joinKinMeeting, kinCalendarAction, useKinCalendar } from './use-kin-calendar'
+import { useKinNow } from '../use-kin-now'
 
 /** A meeting after today and further away than this shows the clock instead of a countdown. */
 const COUNTDOWN_MAX_MS = 12 * 60 * 60 * 1000
 const MAX_LATER_ROWS = 4
 
-function Clock({ now }: { now: number }): React.JSX.Element {
+/** Big clock with seconds. Ticks on its own, so the rest of the column still renders once a minute. */
+function Clock(): React.JSX.Element {
+  // 250 ms keeps each second change within a quarter second of the real one.
+  const now = useKinNow(250)
   const clock = kinClockParts(now)
+  const seconds = String(new Date(now).getSeconds()).padStart(2, '0')
   return (
     <div className="kin-big tabular-nums">
       {clock.time}
+      <span className="kin-big-seconds">:{seconds}</span>
       <small className="kin-big-period">{clock.period}</small>
     </div>
   )
@@ -116,7 +122,7 @@ function Connected({
       <div className="kin-label">
         {live ? 'In a meeting now' : showCountdown ? 'Next meeting in' : 'No more meetings today'}
       </div>
-      {showCountdown && next ? <Countdown ms={next.startMs - now} /> : <Clock now={now} />}
+      {showCountdown && next ? <Countdown ms={next.startMs - now} /> : <Clock />}
       {featured && (live || showCountdown || featured.startMs < addDays(endOfToday, 1)) ? (
         <Featured meeting={featured} now={now} live={featured === live} />
       ) : null}
@@ -156,11 +162,9 @@ function Connected({
 }
 
 function NotConnected({
-  state,
-  now
+  state
 }: {
   state: Exclude<KinCalendarState, { status: 'connected' }>
-  now: number
 }): React.JSX.Element {
   let body: React.ReactNode
   switch (state.status) {
@@ -217,7 +221,7 @@ function NotConnected({
   }
   return (
     <>
-      <Clock now={now} />
+      <Clock />
       {body}
     </>
   )
@@ -269,7 +273,7 @@ export function KinCalendarBlock({ now }: { now: number }): React.JSX.Element {
       {state.status === 'connected' ? (
         <Connected state={state} now={now} />
       ) : (
-        <NotConnected state={state} now={now} />
+        <NotConnected state={state} />
       )}
     </section>
   )

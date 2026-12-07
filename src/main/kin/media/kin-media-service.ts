@@ -9,6 +9,8 @@ import {
   type KinMediaCommand,
   type KinMediaState
 } from '../../../shared/kin/kin-media-types'
+import { isKinOwnMediaApp } from '../../../shared/kin/kin-tv-geometry'
+import { readKinMediaMuted, setKinMediaMuted } from '../player/kin-tv-mirror'
 
 const RESTART_DELAY_MS = 5000
 const MAX_LINE_BYTES = 2 * 1024 * 1024
@@ -69,6 +71,8 @@ function handleLine(raw: string): void {
   if (line.kind === 'error') {
     return
   }
+  const ownMuted =
+    line.kind === 'session' && isKinOwnMediaApp(line.app ?? '') ? readKinMediaMuted() : null
   state =
     line.kind === 'none'
       ? { kind: 'none' }
@@ -86,7 +90,9 @@ function handleLine(raw: string): void {
           durationMs: line.durationMs ?? 0,
           updatedAt: line.updatedAt ?? Date.now(),
           coverDataUrl: cover && cover.key === line.thumbKey ? cover.dataUrl : null,
-          muted: line.muted === 1 ? true : line.muted === 0 ? false : null
+          // Kin's own pages: Windows cannot match Kin's app id to its audio, so ask the page.
+          muted:
+            ownMuted !== null ? ownMuted : line.muted === 1 ? true : line.muted === 0 ? false : null
         }
   broadcast()
 }
@@ -177,6 +183,16 @@ export function unsubscribeKinMedia(sender: WebContents): void {
 }
 
 export function runKinMediaCommand(command: KinMediaCommand): void {
+  if (
+    (command === 'mute' || command === 'unmute') &&
+    state.kind === 'session' &&
+    isKinOwnMediaApp(state.app) &&
+    setKinMediaMuted(command === 'mute')
+  ) {
+    state = { ...state, muted: command === 'mute' }
+    broadcast()
+    return
+  }
   if (helper && KIN_MEDIA_COMMANDS.includes(command)) {
     helper.stdin.write(`${command}\n`)
   }

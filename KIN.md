@@ -32,6 +32,10 @@ Kin data on disk (in the profile folder, `userData/kin/`):
 - `google-calendar.bin`: the Google app and sign-in, encrypted by Windows (safeStorage, DPAPI); never copy it off the PC
 - `calendar-alerts.json`: which meeting alerts already showed (no secrets)
 
+## Kin logo
+
+The split-leaf chevron mark and the KIN wordmark, traced from the user's logo (2026-12-07). Sources: `resources/kin/kin-mark.svg`, `resources/kin/kin-logo.svg`. In the app every use goes through `src/renderer/src/kin/KinMark.tsx` (`variant` mark or lockup, `tone` tile). App icons are a rounded tile with the mark: black (default, `icon.png`), cream (`app-icons/orca-watercolor*.png`), cobalt (`app-icons/orca-blue.png`); the file names stay upstream's.
+
 ## Kin player
 
 The Today column's player (`src/renderer/src/kin/player/`) is one Orca browser page, made through the
@@ -49,7 +53,7 @@ Merge conflicts can only happen in these. Keep each change small and marked with
 | File                                                                                                                | Why                                                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `config/electron-builder.config.cjs`, `package.json`                                                                | name Kin, appId `local.kin.app` (runs beside installed Orca)                                                                      |
-| `resources/` icons and `logo.svg`, `src/renderer/src/assets/app-icons/*.webp`                                       | Kin mark                                                                                                                          |
+| `resources/` icons and `logo.svg`, `src/renderer/src/assets/app-icons/*.webp`                                       | Kin mark (leaf chevron + KIN, source `resources/kin/kin-logo.svg`); icons: Kin black, cream, cobalt                               |
 | `src/renderer/*.html`, `src/renderer/web-index.html`                                                                | window title                                                                                                                      |
 | `src/shared/i18n/orca-i18n-instance.ts`                                                                             | registers the brand swap (`src/shared/kin/brand-name.ts`): "Orca" shows as "Kin" at display time, so locale files stay upstream's |
 | `src/main/updater/lifecycle/updater-setup.ts`, `main-window-updater.ts`                                             | updater off                                                                                                                       |

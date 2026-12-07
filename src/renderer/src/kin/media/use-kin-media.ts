@@ -65,7 +65,9 @@ export function kinMediaAppLabel(app: string): string {
     zunemusic: 'Media Player',
     // Kin's own pages (Browser pane, player); electron is the dev build's name.
     kin: 'Kin',
-    electron: 'Kin'
+    electron: 'Kin',
+    // Kin's app id is the one it inherited from Orca: "com.stablyai.orca".
+    stablyai: 'Kin'
   }
   const base = app.split('!').pop() ?? app
   const parts = base

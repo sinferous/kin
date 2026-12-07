@@ -21,11 +21,15 @@ import {
 } from './calendar/kin-calendar-service'
 import { KIN_PLAYER_CHANNELS } from '../../shared/kin/kin-player-types'
 import { searchKinVideos } from './player/kin-youtube-search'
+import { KIN_TV_CHANNELS } from '../../shared/kin/kin-tv-types'
+import { unwatchKinTv, watchKinTv } from './player/kin-tv-mirror'
 
 export function registerKinHandlers(): void {
   ipcMain.handle(KIN_PLAYER_CHANNELS.search, (_event, query: unknown, partition: unknown) =>
     searchKinVideos(query, partition)
   )
+  ipcMain.handle(KIN_TV_CHANNELS.watch, (event) => watchKinTv(event.sender))
+  ipcMain.handle(KIN_TV_CHANNELS.unwatch, (event) => unwatchKinTv(event.sender.id))
   ipcMain.handle(KIN_MEDIA_CHANNELS.subscribe, (event) => subscribeKinMedia(event.sender))
   ipcMain.handle(KIN_MEDIA_CHANNELS.unsubscribe, (event) => unsubscribeKinMedia(event.sender))
   ipcMain.handle(KIN_MEDIA_CHANNELS.command, (_event, command: KinMediaCommand) =>

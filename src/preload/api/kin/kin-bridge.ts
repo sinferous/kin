@@ -15,6 +15,7 @@ import {
   type KinCalendarState
 } from '../../../shared/kin/kin-calendar-types'
 import { KIN_PLAYER_CHANNELS, type KinVideoResult } from '../../../shared/kin/kin-player-types'
+import { KIN_TV_CHANNELS, type KinTvTarget } from '../../../shared/kin/kin-tv-types'
 import type { PreloadApi } from '../../api-types'
 
 export const kinApi = {
@@ -67,5 +68,17 @@ export const kinApi = {
   player: {
     search: (query: string, partition: string): Promise<KinVideoResult[]> =>
       ipcRenderer.invoke(KIN_PLAYER_CHANNELS.search, query, partition)
+  },
+  tv: {
+    watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),
+    unwatch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.unwatch),
+    onUpdate: (listener: (target: KinTvTarget | null) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, target: KinTvTarget | null): void =>
+        listener(target)
+      ipcRenderer.on(KIN_TV_CHANNELS.update, handler)
+      return () => {
+        ipcRenderer.removeListener(KIN_TV_CHANNELS.update, handler)
+      }
+    }
   }
 } satisfies PreloadApi['kin']

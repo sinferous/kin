@@ -140,8 +140,9 @@ export function OrcaLogo(): React.JSX.Element {
   // Kin: brand mark in place of the upstream logo; the share card is dark, so the first circle is light.
   return (
     <KinMark
-      width={39}
-      height={26}
+      variant="lockup"
+      width={105}
+      height={36}
       style={{ color: '#EEF1F6', opacity: 0.9, verticalAlign: 'middle' }}
     />
   )

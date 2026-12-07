@@ -235,6 +235,12 @@
   letter-spacing: -0.03em;
   color: var(--foreground);
 }
+.kin-big-seconds {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--muted-foreground);
+}
 .kin-big-period {
   margin-left: 6px;
   font-size: 22px;
@@ -382,6 +388,17 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Live copy of a Kin Browser tab's video; hidden until it has a frame. */
+.kin-tv-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.kin-tv-live.is-live {
+  opacity: 1;
 }
 .kin-tv-screen.is-paused img {
   filter: brightness(0.6);

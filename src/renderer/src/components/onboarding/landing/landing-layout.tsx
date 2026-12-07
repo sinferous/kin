@@ -24,7 +24,9 @@ export function LandingBrand(): React.JSX.Element {
       >
         <KinMark tone="tile" className="w-12 h-auto" />
       </div>
-      <h1 className="kin-wordmark text-5xl text-foreground">kin</h1>
+      <h1 className="text-foreground">
+        <KinMark variant="lockup" className="h-12 w-auto" />
+      </h1>
     </>
   )
 }
