@@ -54,6 +54,27 @@ export function kinTvSourceRect(frame: Size, viewport: Size, box: KinTvBox): Kin
   }
 }
 
+/**
+ * The area to pass to webContents.capturePage: the video box (CSS pixels) clipped to the viewport,
+ * scaled by the page zoom into window pixels (DIP), in whole pixels. Null when out of view.
+ */
+export function kinTvCaptureRect(box: KinTvBox, viewport: Size, zoom: number): KinTvBox | null {
+  const scale = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
+  const rect = kinTvSourceRect(
+    { width: viewport.width * scale, height: viewport.height * scale },
+    viewport,
+    box
+  )
+  if (!rect) {
+    return null
+  }
+  const x = Math.floor(rect.x)
+  const y = Math.floor(rect.y)
+  const width = Math.ceil(rect.x + rect.width) - x
+  const height = Math.ceil(rect.y + rect.height) - y
+  return width >= 2 && height >= 2 ? { x, y, width, height } : null
+}
+
 /** The centered part of `source` with the screen's aspect, so the video fills the TV (cover). */
 export function kinTvCoverRect(source: KinTvBox, screen: Size): KinTvBox {
   if (screen.width <= 0 || screen.height <= 0) {

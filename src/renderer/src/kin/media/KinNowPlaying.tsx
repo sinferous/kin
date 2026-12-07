@@ -100,11 +100,32 @@ function KinSessionPlaying(): React.JSX.Element {
   const position = useLivePosition(session?.positionMs ?? 0, session?.updatedAt ?? 0, playing)
   const cover = useKinCoverLook(session?.coverDataUrl ?? null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  // Only Kin's own pages can be mirrored; Chrome or Spotify keep the thumbnail.
-  const live = useKinTvMirror(
-    playing && session !== null && isKinOwnMediaApp(session.app),
-    canvasRef
-  )
+  // Main only reports Kin's own Browser pages, so the mirror can always listen; it does not rely
+  // on Windows' media session, which can miss a page or name it oddly.
+  const mirror = useKinTvMirror(true, canvasRef)
+  const ownSession = session !== null && isKinOwnMediaApp(session.app)
+  // Chrome or Spotify playing: their thumbnail, not a Kin page's picture.
+  const live = mirror.live && (session === null || ownSession)
+
+  if (!session && mirror.target) {
+    return (
+      <div className="kin-player">
+        <div className="kin-label flex items-center justify-between">
+          <span className="truncate">Now playing · Kin</span>
+          <KinOpenPlayerButton />
+        </div>
+        <KinMiniTv cover={null} playing live={live} canvasRef={canvasRef} />
+        <div className="mt-3 min-w-0 text-center">
+          <div
+            className="truncate text-[14px] font-semibold text-foreground"
+            title={mirror.target.title}
+          >
+            {mirror.target.title || 'Untitled'}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!session) {
     return (

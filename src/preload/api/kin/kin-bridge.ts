@@ -15,7 +15,11 @@ import {
   type KinCalendarState
 } from '../../../shared/kin/kin-calendar-types'
 import { KIN_PLAYER_CHANNELS, type KinVideoResult } from '../../../shared/kin/kin-player-types'
-import { KIN_TV_CHANNELS, type KinTvTarget } from '../../../shared/kin/kin-tv-types'
+import {
+  KIN_TV_CHANNELS,
+  type KinTvFrame,
+  type KinTvTarget
+} from '../../../shared/kin/kin-tv-types'
 import type { PreloadApi } from '../../api-types'
 
 export const kinApi = {
@@ -78,6 +82,13 @@ export const kinApi = {
       ipcRenderer.on(KIN_TV_CHANNELS.update, handler)
       return () => {
         ipcRenderer.removeListener(KIN_TV_CHANNELS.update, handler)
+      }
+    },
+    onFrame: (listener: (frame: KinTvFrame) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, frame: KinTvFrame): void => listener(frame)
+      ipcRenderer.on(KIN_TV_CHANNELS.frame, handler)
+      return () => {
+        ipcRenderer.removeListener(KIN_TV_CHANNELS.frame, handler)
       }
     }
   }

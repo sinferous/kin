@@ -1,14 +1,19 @@
 // Kin: draws the video playing in a Kin Browser tab onto the mini TV's canvas.
-// Main finds the page and the video's box (kin-tv-mirror.ts); here a tab-capture stream of that page
-// (picture only, the sound stays in the tab) is cropped to the box on every animation frame.
+// Main finds the page and copies the video's box as JPEG frames (kin-tv-mirror.ts); each frame is
+// drawn here, cropped to fill the screen. The sound stays in the tab.
 import { useEffect, useState, type RefObject } from 'react'
 import type { KinTvTarget } from '../../../../shared/kin/kin-tv-types'
-import { kinTvCoverRect, kinTvSourceRect } from '../../../../shared/kin/kin-tv-geometry'
+import { kinTvCoverRect } from '../../../../shared/kin/kin-tv-geometry'
 
-/** Tab capture size cap: enough for a sharp crop of the video, small enough to stay cheap. */
-const MAX_WIDTH = 1280
-const MAX_HEIGHT = 800
-const MAX_FPS = 30
+/** No frame for this long: the video stopped or the page went away; show the thumbnail again. */
+const STALE_MS = 1500
+
+export type KinTvMirror = {
+  /** The canvas shows live video. */
+  live: boolean
+  /** The page the TV follows, when a Kin page plays a video. */
+  target: KinTvTarget | null
+}
 
 function useDocumentVisible(): boolean {
   const [visible, setVisible] = useState(() => !document.hidden)
@@ -20,144 +25,104 @@ function useDocumentVisible(): boolean {
   return visible
 }
 
-/** True while the canvas shows live video; false means show the thumbnail. */
 export function useKinTvMirror(
   enabled: boolean,
   canvasRef: RefObject<HTMLCanvasElement | null>
-): boolean {
+): KinTvMirror {
   const visible = useDocumentVisible()
   const [live, setLive] = useState(false)
+  const [target, setTarget] = useState<KinTvTarget | null>(null)
   const active = enabled && visible
 
   useEffect(() => {
     const api = window.api?.kin?.tv
-    if (!active || !api || !navigator.mediaDevices?.getUserMedia) {
+    if (!active || !api) {
       setLive(false)
+      setTarget(null)
       return
     }
     let disposed = false
-    let target: KinTvTarget | null = null
-    let stream: MediaStream | null = null
-    /** The guest the stream belongs to (also while getUserMedia is pending). */
-    let streamGuestId: number | null = null
-    let frame = 0
-    let shown = false
-    const video = document.createElement('video')
-    video.muted = true
-    video.playsInline = true
+    let followed: number | null = null
+    let lastFrameAt = 0
+    let drawing = false
+    let pending: Uint8Array | null = null
 
-    const show = (next: boolean): void => {
-      if (shown !== next) {
-        shown = next
-        setLive(next)
-      }
-    }
-    const stopStream = (): void => {
-      for (const track of stream?.getTracks() ?? []) {
-        track.stop()
-      }
-      stream = null
-      streamGuestId = null
-      video.srcObject = null
-    }
-    const connect = async (next: KinTvTarget): Promise<void> => {
-      stopStream()
-      streamGuestId = next.guestId
+    const draw = async (jpeg: Uint8Array): Promise<void> => {
+      drawing = true
       try {
-        // Chromium's tab capture: the legacy "mandatory" form is the only one that takes a tab source.
-        const constraints = {
-          audio: false,
-          video: {
-            mandatory: {
-              chromeMediaSource: 'tab',
-              chromeMediaSourceId: next.sourceId,
-              maxWidth: MAX_WIDTH,
-              maxHeight: MAX_HEIGHT,
-              maxFrameRate: MAX_FPS
-            }
+        const bitmap = await createImageBitmap(
+          new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })
+        )
+        const canvas = canvasRef.current
+        if (!disposed && canvas) {
+          const ratio = window.devicePixelRatio || 1
+          const width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+          const height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width
+            canvas.height = height
           }
-        } as unknown as MediaStreamConstraints
-        const got = await navigator.mediaDevices.getUserMedia(constraints)
-        if (disposed || streamGuestId !== next.guestId) {
-          for (const track of got.getTracks()) {
-            track.stop()
-          }
-          return
+          const crop = kinTvCoverRect(
+            { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+            { width, height }
+          )
+          canvas
+            .getContext('2d')
+            ?.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
         }
-        stream = got
-        // The page closed or navigated away: drop the stream so the next update reconnects.
-        for (const track of got.getVideoTracks()) {
-          track.addEventListener('ended', () => {
-            if (stream === got) {
-              stopStream()
-            }
-          })
+        bitmap.close()
+        if (!disposed) {
+          lastFrameAt = Date.now()
+          setLive(true)
         }
-        video.srcObject = got
-        await video.play().catch(() => {})
       } catch {
-        // Refused or the id expired: the next update brings a new id and tries again.
-        if (streamGuestId === next.guestId) {
-          streamGuestId = null
-        }
+        // A broken frame: the next one comes within a tenth of a second.
+      } finally {
+        drawing = false
+      }
+      // Draw only the newest frame that came in meanwhile; older ones are dropped.
+      const next = pending
+      pending = null
+      if (next && !disposed) {
+        void draw(next)
       }
     }
 
-    const draw = (): void => {
-      frame = requestAnimationFrame(draw)
-      const canvas = canvasRef.current
-      if (!target || !stream || video.readyState < 2 || video.videoWidth === 0) {
-        show(false)
+    const stopFrames = api.onFrame((frame) => {
+      if (frame.guestId !== followed) {
         return
       }
-      const source = kinTvSourceRect(
-        { width: video.videoWidth, height: video.videoHeight },
-        target.viewport,
-        target.box
-      )
-      if (!source) {
-        show(false)
+      if (drawing) {
+        pending = frame.jpeg
         return
       }
-      show(true)
-      if (!canvas) {
-        return
-      }
-      const ratio = window.devicePixelRatio || 1
-      const width = Math.max(1, Math.round(canvas.clientWidth * ratio))
-      const height = Math.max(1, Math.round(canvas.clientHeight * ratio))
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-      }
-      const crop = kinTvCoverRect(source, { width, height })
-      canvas
-        .getContext('2d')
-        ?.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
-    }
-
+      void draw(frame.jpeg)
+    })
     const stopUpdates = api.onUpdate((next) => {
-      target = next
+      followed = next?.guestId ?? null
+      setTarget(next)
       if (!next) {
-        stopStream()
-        return
-      }
-      if (streamGuestId !== next.guestId) {
-        void connect(next)
+        setLive(false)
       }
     })
+    const staleTimer = window.setInterval(() => {
+      if (lastFrameAt && Date.now() - lastFrameAt > STALE_MS) {
+        lastFrameAt = 0
+        setLive(false)
+      }
+    }, 500)
     void api.watch()
-    frame = requestAnimationFrame(draw)
 
     return () => {
       disposed = true
-      cancelAnimationFrame(frame)
+      window.clearInterval(staleTimer)
+      stopFrames()
       stopUpdates()
       void api.unwatch()
-      stopStream()
       setLive(false)
+      setTarget(null)
     }
   }, [active, canvasRef])
 
-  return live
+  return { live, target }
 }

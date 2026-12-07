@@ -2,7 +2,7 @@ import type { KinMediaCommand, KinMediaState } from '../../../shared/kin/kin-med
 import type { KinCalendarAction, KinCalendarState } from '../../../shared/kin/kin-calendar-types'
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
 import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
-import type { KinTvTarget } from '../../../shared/kin/kin-tv-types'
+import type { KinTvFrame, KinTvTarget } from '../../../shared/kin/kin-tv-types'
 
 // Kin: renderer API for Kin-only features.
 export type KinApi = {
@@ -35,5 +35,7 @@ export type KinApi = {
     watch: () => Promise<void>
     unwatch: () => Promise<void>
     onUpdate: (listener: (target: KinTvTarget | null) => void) => () => void
+    /** A JPEG of the followed video, about 12 a second. */
+    onFrame: (listener: (frame: KinTvFrame) => void) => () => void
   }
 }

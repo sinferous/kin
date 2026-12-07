@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isKinOwnMediaApp,
+  kinTvCaptureRect,
   kinTvCoverRect,
   kinTvSourceRect,
   pickKinTvGuest
@@ -66,6 +67,49 @@ describe('kinTvSourceRect', () => {
       height: 100
     })
     expect(kinTvSourceRect(frame, viewport, { x: 0, y: 600, width: 400, height: 300 })).toBeNull()
+  })
+})
+
+describe('kinTvCaptureRect', () => {
+  const viewport = { width: 1600, height: 900 }
+
+  it('gives the video box in whole window pixels', () => {
+    expect(kinTvCaptureRect({ x: 24.4, y: 80.6, width: 1280.2, height: 720 }, viewport, 1)).toEqual(
+      {
+        x: 24,
+        y: 80,
+        width: 1281,
+        height: 721
+      }
+    )
+  })
+
+  it('scales by the page zoom', () => {
+    expect(kinTvCaptureRect({ x: 10, y: 20, width: 640, height: 360 }, viewport, 1.25)).toEqual({
+      x: 12,
+      y: 25,
+      width: 801,
+      height: 450
+    })
+  })
+
+  it('clips a video scrolled half out of view, and gives null when it is gone', () => {
+    expect(kinTvCaptureRect({ x: 0, y: -200, width: 640, height: 360 }, viewport, 1)).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 160
+    })
+    expect(kinTvCaptureRect({ x: 0, y: 950, width: 640, height: 360 }, viewport, 1)).toBeNull()
+  })
+
+  it('treats a bad zoom as 1', () => {
+    expect(kinTvCaptureRect({ x: 0, y: 0, width: 100, height: 50 }, viewport, 0)).toEqual({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50
+    })
   })
 })
 
