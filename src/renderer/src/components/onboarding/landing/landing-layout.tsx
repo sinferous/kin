@@ -1,6 +1,6 @@
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
-import logo from '../../../../../../resources/logo.svg'
+import { KinMark } from '@/kin/KinMark'
 import { useTranslate } from '@/i18n/use-translate'
 
 export type LandingShortcutItem = {
@@ -17,18 +17,14 @@ export function LandingBrand(): React.JSX.Element {
   return (
     <>
       <div
-        className="flex items-center justify-center size-20 rounded-2xl border border-border/80 shadow-lg shadow-black/40"
-        style={{ backgroundColor: '#12181e' }}
+        className="flex items-center justify-center size-20 rounded-[18px]"
+        style={{ backgroundColor: 'var(--brand-mark)' }}
+        role="img"
+        aria-label={t('auto.components.Landing.520304a067', 'Orca logo')}
       >
-        <img
-          src={logo}
-          alt={t('auto.components.Landing.520304a067', 'Orca logo')}
-          className="size-12"
-        />
+        <KinMark tone="tile" className="w-12 h-auto" />
       </div>
-      <h1 className="text-4xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
-      </h1>
+      <h1 className="kin-wordmark text-5xl text-foreground">kin</h1>
     </>
   )
 }

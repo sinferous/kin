@@ -11,7 +11,13 @@ type AppRailSettingsState = {
   settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
 }
 
+const KIN_DESK_LAYOUT = true
+
 export function selectAppRailVisible(state: AppRailSettingsState): boolean {
+  // Kin: the Desk top bar holds these pages, so the rail stays off.
+  if (KIN_DESK_LAYOUT) {
+    return false
+  }
   return state.settings?.experimentalAppRail === true
 }
 

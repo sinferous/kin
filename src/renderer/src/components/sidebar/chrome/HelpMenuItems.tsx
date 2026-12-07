@@ -11,7 +11,7 @@ import {
   School,
   ScrollText
 } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
+import { KinMark } from '@/kin/KinMark'
 import { DiscordIcon } from '../../icons/DiscordIcon'
 import { useAppStore } from '@/store/index'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -78,12 +78,7 @@ export function MilestonesMenuItemContent({
         useAppStore.getState().openModal('setup-guide', { telemetrySource: 'help_menu' })
       }
     >
-      <img
-        src={logo}
-        alt=""
-        aria-hidden="true"
-        className="size-3.5 object-contain invert opacity-55 dark:invert-0"
-      />
+      <KinMark className="h-3.5 w-auto shrink-0" />
       {t('auto.components.sidebar.SidebarSettingsHelpMenu.f8a2c91d4e', 'Milestones')}
       {progress === 'badge' ? (
         <span className="ml-auto rounded-full bg-muted px-1.5 text-[10px] leading-4 text-muted-foreground tabular-nums">

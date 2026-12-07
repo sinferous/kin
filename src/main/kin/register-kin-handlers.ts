@@ -1,0 +1,46 @@
+// Kin: IPC for Kin-only features. Called once from register-core-handlers.ts.
+import { app, ipcMain } from 'electron'
+import { KIN_MEDIA_CHANNELS, type KinMediaCommand } from '../../shared/kin/kin-media-types'
+import {
+  findKinVideoWindow,
+  runKinMediaCommand,
+  subscribeKinMedia,
+  unsubscribeKinMedia
+} from './media/kin-media-service'
+import { KIN_REMINDER_CHANNELS, type KinReminderChange } from '../../shared/kin/kin-reminder-types'
+import {
+  applyKinReminderChange,
+  listKinReminders,
+  startKinReminders
+} from './reminders/kin-reminder-service'
+import { KIN_CALENDAR_CHANNELS, type KinCalendarAction } from '../../shared/kin/kin-calendar-types'
+import {
+  getKinCalendarState,
+  joinKinMeeting,
+  runKinCalendarAction,
+  startKinCalendar
+} from './calendar/kin-calendar-service'
+
+export function registerKinHandlers(): void {
+  ipcMain.handle(KIN_MEDIA_CHANNELS.subscribe, (event) => subscribeKinMedia(event.sender))
+  ipcMain.handle(KIN_MEDIA_CHANNELS.unsubscribe, (event) => unsubscribeKinMedia(event.sender))
+  ipcMain.handle(KIN_MEDIA_CHANNELS.command, (_event, command: KinMediaCommand) =>
+    runKinMediaCommand(command)
+  )
+  ipcMain.handle(KIN_MEDIA_CHANNELS.findVideoWindow, (event, title: string) =>
+    findKinVideoWindow(event.sender, title)
+  )
+  ipcMain.handle(KIN_REMINDER_CHANNELS.list, (event) => listKinReminders(event.sender))
+  ipcMain.handle(KIN_REMINDER_CHANNELS.change, (_event, change: KinReminderChange) =>
+    applyKinReminderChange(change)
+  )
+  ipcMain.handle(KIN_CALENDAR_CHANNELS.state, (event) => getKinCalendarState(event.sender))
+  ipcMain.handle(KIN_CALENDAR_CHANNELS.action, (_event, action: KinCalendarAction) =>
+    runKinCalendarAction(action)
+  )
+  ipcMain.handle(KIN_CALENDAR_CHANNELS.join, (_event, key: string) => joinKinMeeting(String(key)))
+  void app.whenReady().then(() => {
+    startKinReminders()
+    startKinCalendar()
+  })
+}

@@ -6,9 +6,15 @@ import {
   ORCA_CLOUD_TEAM_POLICY_FLAGS
 } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 
+const KIN_BOTS_ENABLED = false
+
 export function selectBotsEnabled(
   state: Pick<AppState, 'settings' | 'orcaProfileAuthStatus'>
 ): boolean {
+  // Kin: bots (the "AI teammate" sidebar section) are removed from the UI.
+  if (!KIN_BOTS_ENABLED) {
+    return false
+  }
   return (
     state.settings?.botsEnabled !== false &&
     !isOrcaCloudTeamFeatureBlocked(state.orcaProfileAuthStatus, ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)

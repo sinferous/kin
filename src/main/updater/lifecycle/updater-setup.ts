@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Kin updater-off guards push this upstream file past the cap */
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -37,6 +38,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { KIN_UPDATES_DISABLED } from '../../../shared/kin/kin-flags'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -60,14 +62,23 @@ export type UpdaterSetupOptions = {
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
   checkForUpdates(): void {
+    if (KIN_UPDATES_DISABLED) {
+      return
+    }
     this.checkForUpdatesInBackground()
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    if (KIN_UPDATES_DISABLED) {
+      return
+    }
     super.checkForUpdatesFromMenu(options)
   }
 
   downloadUpdate(automatic = false): void {
+    if (KIN_UPDATES_DISABLED) {
+      return
+    }
     super.downloadUpdate(automatic)
   }
 
@@ -159,6 +170,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   }
 
   setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
+    // Kin: no updater, no release feed, no nudges or changelog fetches.
+    if (KIN_UPDATES_DISABLED) {
+      return
+    }
     // Keep direct-window callers compatible; desktop composition supplies the lifecycle getter.
     this.getMainWindow = opts?.getMainWindow ?? (mainWindow ? () => mainWindow : this.getMainWindow)
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null

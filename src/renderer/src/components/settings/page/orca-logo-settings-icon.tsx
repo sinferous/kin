@@ -1,13 +1,8 @@
-import { createElement } from 'react'
 import type { LucideProps } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
+import { KinMark } from '@/kin/KinMark'
 import { cn } from '@/lib/class-names'
 
+// Kin: settings nav icon uses the Kin mark (name kept so upstream imports still resolve).
 export function OrcaLogoSettingsIcon({ className }: LucideProps): React.JSX.Element {
-  return createElement('img', {
-    src: logo,
-    alt: '',
-    'aria-hidden': true,
-    className: cn('object-contain invert dark:invert-0', className)
-  })
+  return <KinMark className={cn('h-auto', className)} />
 }

@@ -1,0 +1,698 @@
+/* Kin theme: cool ink neutrals with a cobalt accent.
+   Loaded after assets/main.css so upstream tokens stay untouched (easier merges).
+   Palette: ground #EEF1F6, ink #14181F, cobalt #2A4BD7, lens #8FA3EE. */
+
+:root:not(.dark) {
+  --background: #fcfcfe;
+  --foreground: #14181f;
+  --card: #ffffff;
+  --card-foreground: #14181f;
+  --popover: #ffffff;
+  --popover-foreground: #14181f;
+  --primary: #2a4bd7;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f8;
+  --secondary-foreground: #1c2230;
+  --muted: #f1f3f8;
+  --muted-foreground: #5e6574;
+  --accent: #ebeef5;
+  --accent-foreground: #1c2230;
+  --border: #e2e6ee;
+  --input: #dce1ea;
+  --ring: #2a4bd7;
+  --worktree-sidebar: #f3f5f9;
+  --worktree-sidebar-foreground: #14181f;
+  --worktree-sidebar-accent: #e6eaf3;
+  --worktree-sidebar-accent-foreground: #14181f;
+  --worktree-sidebar-border: #e2e6ee;
+  --worktree-sidebar-section-divider: #d3d9e4;
+  --worktree-sidebar-ring: #2a4bd7;
+  --sidebar: #f7f8fb;
+  --sidebar-foreground: #14181f;
+  --sidebar-primary: #2a4bd7;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebeef5;
+  --sidebar-accent-foreground: #1c2230;
+  --sidebar-border: #e2e6ee;
+  --sidebar-ring: #2a4bd7;
+}
+
+.dark {
+  --background: #0d1016;
+  --editor-surface: #141821;
+  --foreground: #eef1f6;
+  --card: #161a22;
+  --card-foreground: #eef1f6;
+  --popover: #161a22;
+  --popover-foreground: #eef1f6;
+  --primary: #3b5ce4;
+  --primary-foreground: #ffffff;
+  --secondary: #1e232d;
+  --secondary-foreground: #eef1f6;
+  --muted: #1e232d;
+  --muted-foreground: #a0a8b8;
+  --accent: #283040;
+  --accent-foreground: #eef1f6;
+  --ring: #6f87f0;
+  --worktree-sidebar: #181c25;
+  --worktree-sidebar-foreground: #eef1f6;
+  --worktree-sidebar-accent: #232937;
+  --worktree-sidebar-accent-foreground: #eef1f6;
+  --worktree-sidebar-ring: #6f87f0;
+  --sidebar: #12151c;
+  --sidebar-foreground: #eef1f6;
+  --sidebar-primary: #3b5ce4;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e232d;
+  --sidebar-accent-foreground: #eef1f6;
+  --sidebar-ring: #4a5570;
+}
+
+/* The Kin mark carries its own colors; upstream inverted the old white logo on light themes. */
+:root:not(.dark) .titlebar-logo {
+  filter: none;
+}
+.titlebar-logo {
+  width: auto;
+  opacity: 1;
+}
+
+.kin-wordmark {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ---------- Kin Desk layout ---------- */
+:root {
+  --kin-topbar-h: 48px;
+}
+.window-controls {
+  height: var(--kin-topbar-h);
+}
+/* Window controls now sit in the Kin top bar, so the upstream chrome below needs no room for them. */
+[data-kin-desk] {
+  --window-controls-width: 0px;
+}
+/* The top bar shows the brand; hide the upstream titlebar mark. */
+[data-kin-desk] .titlebar-logo {
+  display: none;
+}
+
+.kin-topbar {
+  height: var(--kin-topbar-h);
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 0 calc(var(--window-controls-width, 0px) + 12px) 0 18px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+.kin-topbar button {
+  -webkit-app-region: no-drag;
+}
+.kin-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+}
+.kin-brand .kin-wordmark {
+  font-size: 22px;
+}
+.kin-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+.kin-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 200px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.kin-tab:hover {
+  color: var(--foreground);
+}
+.kin-tab.is-active {
+  color: var(--foreground);
+  font-weight: 600;
+  border-bottom-color: var(--primary);
+}
+.kin-tab-add {
+  padding: 0 10px;
+}
+.kin-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+.kin-dot.is-on {
+  background: var(--primary);
+}
+.kin-dot.is-unread {
+  background: #d4a300;
+}
+.kin-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.kin-search {
+  width: 240px;
+  height: 32px;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.kin-search kbd {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--card);
+}
+.kin-icon-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+}
+.kin-icon-btn:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-icon-btn.is-active {
+  color: var(--primary);
+}
+
+.kin-today {
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+}
+.kin-block {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.kin-label {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-bottom: 10px;
+}
+.kin-big {
+  font-size: 64px;
+  line-height: 0.9;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+.kin-big-period {
+  margin-left: 6px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+.kin-player {
+  margin-top: auto;
+  padding: 18px 22px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.kin-cover-empty {
+  background: var(--brand-mark);
+}
+.kin-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  margin: 14px 0 6px;
+  overflow: hidden;
+}
+.kin-bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.kin-ctrl {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--foreground);
+}
+.kin-ctrl:hover:not(:disabled) {
+  background: var(--accent);
+}
+.kin-ctrl:disabled {
+  opacity: 0.4;
+}
+.kin-ctrl.is-on {
+  color: var(--destructive);
+}
+
+/* Music: the cover on a turning disc. */
+.kin-disc-wrap {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin: 4px auto 0;
+}
+.kin-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  background: #14181f;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 8px 22px rgb(0 0 0 / 0.28);
+  animation: kin-disc-spin 9s linear infinite;
+  animation-play-state: paused;
+}
+.kin-disc.is-spinning {
+  animation-play-state: running;
+}
+.kin-disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kin-disc-grooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    rgb(0 0 0 / 0) 0 2px,
+    rgb(0 0 0 / 0.07) 2px 3px
+  );
+}
+.kin-disc-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg,
+    rgb(255 255 255 / 0.16) 25deg,
+    transparent 60deg,
+    transparent 180deg,
+    rgb(255 255 255 / 0.1) 205deg,
+    transparent 240deg
+  );
+}
+.kin-disc-hole {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow:
+    0 0 0 4px rgb(0 0 0 / 0.35),
+    inset 0 1px 2px rgb(0 0 0 / 0.3);
+}
+@keyframes kin-disc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kin-disc {
+    animation: none;
+  }
+}
+
+/* Video: a mini TV with the live picture, or the thumbnail when it cannot show it. */
+.kin-tv {
+  position: relative;
+  padding: 6px;
+  border-radius: 12px;
+  background: #0b0d12;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 8px 22px rgb(0 0 0 / 0.28);
+  margin-bottom: 8px;
+}
+.kin-tv-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+.kin-tv-screen img,
+.kin-tv-screen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kin-tv-screen canvas {
+  opacity: 0;
+}
+.kin-tv-screen canvas.is-live {
+  opacity: 1;
+}
+.kin-tv-screen.is-paused img {
+  filter: brightness(0.6);
+}
+.kin-tv-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.08), transparent 45%);
+}
+.kin-tv-stand {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 44px;
+  height: 8px;
+  margin-left: -22px;
+  border-radius: 0 0 6px 6px;
+  background: #0b0d12;
+}
+.kin-ctrl-main {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--foreground);
+  color: var(--background);
+}
+.kin-ctrl-main:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Kin Pane button menu ---------- */
+.kin-pane-close {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+}
+.kin-pane-close:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+/* ---------- Kin reminders (Today column) ---------- */
+.kin-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--destructive);
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 600;
+}
+.kin-rem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.kin-rem-head .kin-label {
+  margin-bottom: 0;
+}
+.kin-rem-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  margin-right: -8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-rem-add:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-rem-group + .kin-rem-group {
+  margin-top: 8px;
+}
+.kin-rem-sub {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin: 4px 0 2px;
+}
+.kin-rem-sub.is-late {
+  color: var(--destructive);
+}
+.kin-rem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+.kin-rem-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted-foreground);
+  color: var(--background);
+}
+.kin-rem-check:hover {
+  border-color: var(--primary);
+}
+.kin-rem.is-done .kin-rem-check {
+  background: var(--muted-foreground);
+  border-color: var(--muted-foreground);
+}
+.kin-rem-when {
+  flex: none;
+  min-width: 58px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-rem.is-late .kin-rem-when {
+  color: var(--destructive);
+}
+.kin-rem-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kin-rem.is-done .kin-rem-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.kin-rem-icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--muted-foreground);
+}
+.kin-rem-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+.kin-rem:hover .kin-rem-more,
+.kin-rem-more:focus-visible,
+.kin-rem-more[data-state='open'] {
+  opacity: 1;
+}
+.kin-rem-more:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-rem-more-link {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-rem-more-link:hover {
+  color: var(--foreground);
+}
+.kin-rem-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin: 4px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.kin-rem-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  outline: none;
+  color-scheme: inherit;
+}
+.kin-rem-input:focus {
+  border-color: var(--primary);
+}
+.kin-rem-datetime {
+  display: flex;
+  gap: 8px;
+}
+.kin-rem-form .kin-rem-time {
+  width: 96px;
+  flex: none;
+}
+.kin-seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--accent);
+}
+.kin-seg-btn {
+  flex: 1;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-seg-btn.is-on {
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 500;
+}
+.kin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kin-chip {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.kin-chip:hover {
+  color: var(--foreground);
+  border-color: var(--muted-foreground);
+}
+.kin-rem-hint {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.kin-rem-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Kin feature (c1): calendar block at the top of the Today column. */
+.kin-cal-menu {
+  opacity: 1;
+}
+.kin-cal-featured {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.kin-cal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kin-cal-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-cal-join {
+  flex: none;
+}
+.kin-cal-later {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.kin-cal-later .kin-rem-more {
+  opacity: 1;
+}
+.kin-cal-note {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.kin-cal-note.is-error {
+  color: var(--destructive);
+}
+.kin-cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kin-cal-actions .kin-cal-note {
+  margin-top: 0;
+  flex: 1;
+}

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Kin telemetry-off guard push this upstream file past the cap */
 // All main/IPC telemetry shares shutdown → sampling → burst cap → consent → validation → capture ordering. Cap before settings reads to bound renderer flood cost; disable person profiles per capture because the Node SDK lacks an init-time equivalent.
 
 import { randomUUID } from 'node:crypto'
@@ -21,6 +22,7 @@ import {
   recordSharingAtLaunch,
   telemetryWithOptIn
 } from './consent'
+import { KIN_TELEMETRY_DISABLED } from '../../shared/kin/kin-flags'
 import * as postHogStart from './posthog-client-start'
 import {
   buildCommonProps,
@@ -89,7 +91,14 @@ export function initTelemetry(store: Store, scheduleStart: postHogStart.StartSch
   stopObservingTeamCapabilities = null
   recordSharingAtLaunch(store)
 
-  if (!TELEMETRY_ENABLED || !IS_OFFICIAL_BUILD || BUILD_IDENTITY === null || WRITE_KEY === null) {
+  // Kin: never start PostHog; events stay local.
+  if (
+    KIN_TELEMETRY_DISABLED ||
+    !TELEMETRY_ENABLED ||
+    !IS_OFFICIAL_BUILD ||
+    BUILD_IDENTITY === null ||
+    WRITE_KEY === null
+  ) {
     return
   }
 

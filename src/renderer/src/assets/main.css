@@ -354,8 +354,8 @@
   --card: #fff;
   --card-foreground: #0a0a0a;
   /* Why: another product's logo is drawn for a white backdrop in both themes. */
-  --brand-mark: #fff;
-  --brand-mark-foreground: #0a0a0a;
+  --brand-mark: #2a4bd7;
+  --brand-mark-foreground: #ffffff;
   --popover: #fff;
   --popover-foreground: #0a0a0a;
   /* Glass tints for menus and dialogs; a plugin theme replaces both with its --popover. */
@@ -375,7 +375,7 @@
   --accent-foreground: #171717;
   --border: #e5e5e5;
   --input: #e5e5e5;
-  --ring: #a1a1a1;
+  --ring: #2a4bd7;
   --terminal-pane-locate: var(--color-blue-600);
   --ai-action-accent: var(--color-violet-500);
   /* Use one question hue across surfaces, distinct from working-yellow. */
@@ -543,8 +543,8 @@
   --chat-content-max-width: 46rem;
   --card: #171717;
   --card-foreground: #f0f0f0;
-  --brand-mark: #fff;
-  --brand-mark-foreground: #0a0a0a;
+  --brand-mark: #2a4bd7;
+  --brand-mark-foreground: #ffffff;
   --popover: #171717;
   --popover-foreground: #f0f0f0;
   --floating-surface: rgba(0, 0, 0, 0.72);

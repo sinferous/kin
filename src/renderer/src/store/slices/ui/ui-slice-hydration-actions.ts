@@ -68,12 +68,27 @@ import { rebaseWebReadMarks, rebaseWindowActivityMarks } from './activity-mark-w
 
 const MAX_LEFT_SIDEBAR_WIDTH = 500
 const MAX_RIGHT_SIDEBAR_WIDTH = 4000
+const KIN_DESK_FIRST_RUN_KEY = 'kin.desk.firstRun.v2'
+
+/** Kin: true only on the first hydration ever, so later saved panel choices win. */
+function takeKinDeskFirstRun(): boolean {
+  try {
+    if (localStorage.getItem(KIN_DESK_FIRST_RUN_KEY)) {
+      return false
+    }
+    localStorage.setItem(KIN_DESK_FIRST_RUN_KEY, '1')
+    return true
+  } catch {
+    return false
+  }
+}
 /** Builds hydration actions that reconcile authoritative UI state without discarding pending local edits. */
 export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Partial<UISlice> {
   return {
     /** Captures the incoming write baseline before overlaying dirty or in-flight local fields. */
     hydratePersistedUI: (ui, source = 'sync') =>
       set((s) => {
+        const kinDeskFirstRun = takeKinDeskFirstRun()
         const manualRepoOrder = normalizeManualRepoOrder(ui.manualRepoOrder)
         const orderedRepos = applyManualRepoOrder(s.repos, manualRepoOrder)
         const listedRepoIds = new Set(s.repos.map((repo) => repo.id))
@@ -118,8 +133,17 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             undefined,
             s.combinedDiffFileTreeWidth
           ),
-          sidebarOpen: typeof ui.sidebarOpen === 'boolean' ? ui.sidebarOpen : true,
-          rightSidebarOpen: typeof ui.rightSidebarOpen === 'boolean' ? ui.rightSidebarOpen : true,
+          // Kin: the Desk top bar and Today column replace both side panels, so they start closed once.
+          sidebarOpen: kinDeskFirstRun
+            ? false
+            : typeof ui.sidebarOpen === 'boolean'
+              ? ui.sidebarOpen
+              : true,
+          rightSidebarOpen: kinDeskFirstRun
+            ? false
+            : typeof ui.rightSidebarOpen === 'boolean'
+              ? ui.rightSidebarOpen
+              : true,
           ...normalizeRightSidebarRoute(ui.rightSidebarTab),
           ...sanitizeActivityBarArrangement(ui, s),
           groupBy: (ui.groupBy as UISlice['groupBy'] | 'parent') === 'parent' ? 'repo' : ui.groupBy,
@@ -239,6 +263,11 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
         keepUnchangedHydratedFields(s, hydrated as Partial<UISlice>)
         // Capture authoritative baseline before overlaying dirty/in-flight local fields or their diff vanishes (STA-5781). Nonnumeric width fallback may differ from main until the next drag.
         const authoritative = capturePersistedUIWriteBaseline(hydrated)
+        if (kinDeskFirstRun) {
+          // Kin: keep the saved values as baseline so the writer saves the closed panels.
+          authoritative.sidebarOpen = ui.sidebarOpen !== false
+          authoritative.rightSidebarOpen = ui.rightSidebarOpen !== false
+        }
         const previousBaseline = s.persistedUIWriteBaseline
         const pending = previousBaseline
           ? diffPersistedUIWriteFields(capturePersistedUIWriteBaseline(s), previousBaseline)

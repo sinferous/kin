@@ -67,6 +67,7 @@ import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
 import { registerLazySetupIpcHandlers } from './lazy-setup-ipc-handlers'
+import { registerKinHandlers } from '../../kin/register-kin-handlers'
 
 let registration: Promise<void> | null = null
 
@@ -122,6 +123,8 @@ export async function registerCoreHandlers(
       registerLazyCrashReportingHandlers(crashReports)
     }
     registerStatsHandlers(stats)
+    // Kin: Kin-only IPC (media controls).
+    registerKinHandlers()
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
     registerLazySkillsHandlers(store, runtime)

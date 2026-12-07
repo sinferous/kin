@@ -23,6 +23,7 @@ import type {
   watchEmergencyUpdateFloor
 } from '../releases/updater-emergency-policy'
 import type { applyEmergencyUpdateFloor } from '../releases/updater-release-policy'
+import { KIN_UPDATES_DISABLED } from '../../../shared/kin/kin-flags'
 
 const UPDATER_SETUP_FALLBACK_MS = 15_000
 // The cold electron-updater load must not compete with the first window's other deferred startup work.
@@ -141,6 +142,10 @@ async function setupAutoUpdaterWithAppProxy(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): Promise<void> {
+  // Kin: skip loading electron-updater at all.
+  if (KIN_UPDATES_DISABLED) {
+    return
+  }
   const [
     updaterService,
     { applyProxyToElectronUpdaterSession },

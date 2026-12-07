@@ -1,4 +1,5 @@
 import '../assets/main.css'
+import '../kin/kin-theme.css'
 
 import { Suspense, useMemo, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
