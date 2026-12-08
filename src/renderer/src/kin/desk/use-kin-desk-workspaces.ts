@@ -1,0 +1,67 @@
+// Kin: the workspaces shown as top-bar tabs, most recent first.
+import { useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { useAppStore } from '@/store/index'
+import {
+  folderWorkspaceKey,
+  worktreeWorkspaceKey
+} from '../../../../shared/workspace/identity/workspace-scope'
+
+export type KinDeskTab = {
+  /** Id passed to activation (worktree id, or folder workspace key). */
+  key: string
+  /** Workspace key compared with the store's active workspace. */
+  matchKey: string
+  label: string
+  unread: boolean
+  lastActivityAt: number
+}
+
+const MAX_TABS = 7
+
+export function useKinDeskWorkspaces(): { tabs: KinDeskTab[]; activeKey: string | null } {
+  const { worktreesByRepo, folderWorkspaces, activeKey } = useAppStore(
+    useShallow((s) => ({
+      worktreesByRepo: s.worktreesByRepo,
+      folderWorkspaces: s.folderWorkspaces,
+      activeKey: s.activeWorkspaceKey ?? null
+    }))
+  )
+  const tabs = useMemo(() => {
+    const all: KinDeskTab[] = []
+    for (const list of Object.values(worktreesByRepo ?? {})) {
+      for (const wt of list ?? []) {
+        if (wt.isArchived) {
+          continue
+        }
+        all.push({
+          key: wt.id,
+          matchKey: worktreeWorkspaceKey(wt.id),
+          label: wt.displayName || wt.path.split(/[\\/]/).pop() || wt.path,
+          unread: wt.isUnread,
+          lastActivityAt: wt.lastActivityAt ?? 0
+        })
+      }
+    }
+    for (const fw of folderWorkspaces ?? []) {
+      if (fw.isArchived) {
+        continue
+      }
+      all.push({
+        key: folderWorkspaceKey(fw.id),
+        matchKey: folderWorkspaceKey(fw.id),
+        label: fw.name || fw.folderPath,
+        unread: false,
+        lastActivityAt: fw.lastActivityAt ?? 0
+      })
+    }
+    all.sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+    const shown = all.slice(0, MAX_TABS)
+    const active = all.find((tab) => tab.matchKey === activeKey)
+    if (active && !shown.includes(active)) {
+      shown[shown.length - 1] = active
+    }
+    return shown
+  }, [worktreesByRepo, folderWorkspaces, activeKey])
+  return { tabs, activeKey }
+}

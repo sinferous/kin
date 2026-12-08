@@ -1,0 +1,45 @@
+// Kin calendar: the live calendar state from the main process, shared by every view.
+import { useEffect, useState } from 'react'
+import type { KinCalendarAction, KinCalendarState } from '../../../../shared/kin/kin-calendar-types'
+
+let current: KinCalendarState = { status: 'disconnected', hasApp: false, error: null }
+const listeners = new Set<(state: KinCalendarState) => void>()
+let connected = false
+
+function publish(state: KinCalendarState): void {
+  current = state
+  for (const listener of listeners) {
+    listener(state)
+  }
+}
+
+function connect(): void {
+  const api = window.api?.kin?.calendar
+  if (connected || !api) {
+    return
+  }
+  connected = true
+  api.onUpdate(publish)
+  void api.state().then(publish)
+}
+
+export function useKinCalendar(): KinCalendarState {
+  const [state, setState] = useState<KinCalendarState>(current)
+  useEffect(() => {
+    listeners.add(setState)
+    connect()
+    setState(current)
+    return () => {
+      listeners.delete(setState)
+    }
+  }, [])
+  return state
+}
+
+export function kinCalendarAction(action: KinCalendarAction): void {
+  void window.api?.kin?.calendar.action(action).then(publish)
+}
+
+export function joinKinMeeting(key: string): void {
+  void window.api?.kin?.calendar.join(key)
+}
