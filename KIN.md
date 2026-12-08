@@ -1,0 +1,116 @@
+# Kin
+
+Kin is a personal build of Orca (stablyai/orca, MIT) for one Windows PC. Local only.
+The `kin` branch holds every Kin change; `main` mirrors upstream.
+
+## Run and check
+
+```sh
+# dev, with its own profile folder (never the installed app's)
+ORCA_DEV_USER_DATA_PATH=J:/Work/kin-profile pnpm dev
+
+# type checks
+node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.node.json --composite false
+node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.tc.web.json --composite false
+
+# Kin tests
+node node_modules/vitest/vitest.mjs run src/main/kin src/shared/kin src/renderer/src/kin
+```
+
+electron-vite reloads the renderer on save, but not the main process: restart dev after a change in `src/main`.
+
+## Where Kin lives
+
+Kin code is in its own folders, so upstream merges rarely touch it:
+
+- `src/main/kin/` (media helper, reminders, calendar, IPC), `src/preload/api/kin/`, `src/shared/kin/`,
+  `src/renderer/src/kin/`, `resources/kin/media-sessions.ps1`
+
+Kin data on disk (in the profile folder, `userData/kin/`):
+
+- `reminders.json`: reminders and deadlines
+- `google-calendar.bin`: the Google app and sign-in, encrypted by Windows (safeStorage, DPAPI); never copy it off the PC
+- `calendar-alerts.json`: which meeting alerts already showed (no secrets)
+
+## Kin logo
+
+The split-leaf chevron mark and the KIN wordmark, traced from the user's logo (2026-12-07). Sources: `resources/kin/kin-mark.svg`, `resources/kin/kin-logo.svg`. In the app every use goes through `src/renderer/src/kin/KinMark.tsx` (`variant` mark or lockup, `tone` tile). App icons are a rounded tile with the mark: black (default, `icon.png`), cream (`app-icons/orca-watercolor*.png`), cobalt (`app-icons/orca-blue.png`); the file names stay upstream's.
+
+## Kin player
+
+The Today column's player (`src/renderer/src/kin/player/`) is one Orca browser page, made through the
+Browser pane's own path (`window.api.browser.preparePageAttach`, page id `kin-player`, the default
+browser profile), so logins are shared and the guest rules are upstream's. It is never unmounted:
+it sits over the TV screen while the column shows, and waits off-screen, still playing, while it is
+closed. The TV shows only the video: an inserted style hides the rest of the YouTube page and turns
+scrolling off, and a link away from a video goes back. Searches run in main
+(`src/main/kin/player/`, the browser profile's session) and list their videos under the TV.
+
+## Upstream files Kin changes
+
+Merge conflicts can only happen in these. Keep each change small and marked with a `Kin` comment.
+
+| File                                                                                                                | Why                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `config/electron-builder.config.cjs`, `package.json`                                                                | name Kin, appId `local.kin.app` (runs beside installed Orca)                                                                      |
+| `resources/` icons and `logo.svg`, `src/renderer/src/assets/app-icons/*.webp`                                       | Kin mark (leaf chevron + KIN, source `resources/kin/kin-logo.svg`); icons: Kin black, cream, cobalt                               |
+| `src/renderer/*.html`, `src/renderer/web-index.html`                                                                | window title                                                                                                                      |
+| `src/shared/i18n/orca-i18n-instance.ts`                                                                             | registers the brand swap (`src/shared/kin/brand-name.ts`): "Orca" shows as "Kin" at display time, so locale files stay upstream's |
+| `src/main/updater/lifecycle/updater-setup.ts`, `main-window-updater.ts`                                             | updater off                                                                                                                       |
+| `src/main/telemetry/client.ts`                                                                                      | PostHog off                                                                                                                       |
+| `src/main/tray/system-tray.ts`                                                                                      | tray name                                                                                                                         |
+| `src/shared/app-lifecycle/identity/app-icon.ts`                                                                     | app icon choices renamed (Kin cobalt, ink, paper)                                                                                 |
+| `src/main/ipc/register-core-handlers/register-core-handlers.ts`, `src/preload/index.ts`, `src/preload/api-types.ts` | Kin IPC and `window.api.kin`                                                                                                      |
+| `src/renderer/src/app-shell/AppWorkspaceShell.tsx`                                                                  | Kin top bar and Today column around the workspace                                                                                 |
+| `src/renderer/src/components/app-rail/app-rail-layout.ts`                                                           | app rail off                                                                                                                      |
+| `src/renderer/src/store/slices/ui/ui-slice-hydration-actions.ts`                                                    | side panels closed on first start                                                                                                 |
+| `src/renderer/src/lib/bots-enabled.ts`                                                                              | Bots hidden                                                                                                                       |
+| `src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx`                           | Pane button                                                                                                                       |
+| `src/renderer/src/main.tsx`, `popout.tsx`, `space.tsx`, `web/main.tsx`                                              | load the Kin theme CSS                                                                                                            |
+| `src/renderer/src/assets/main.css`                                                                                  | cobalt brand mark and focus ring                                                                                                  |
+| onboarding, help menu, settings logo, stats share card, mobile home slide                                           | Kin name and mark where the brand is drawn, not translated                                                                        |
+| `src/shared/settings/default-global-settings.ts`                                                                    | Bots off by default                                                                                                               |
+
+The list comes from `git diff --stat upstream/main..kin -- . ':!src/**/kin/**' ':!resources/kin/**'`. Run it after each merge and update this table.
+
+## Pull upstream changes
+
+Once a month, or when upstream ships something wanted:
+
+1. Commit or stash Kin work. Check RAM first (an install and a build are heavy).
+2. `git fetch upstream` (fetches only upstream `main`).
+3. `git checkout main && git merge --ff-only upstream/main`
+4. `git checkout kin && git merge main`. Resolve conflicts in the files above, keeping upstream's change plus the Kin line.
+5. `pnpm install`, then the type checks, Kin tests, and a dev run: top bar, Today column, a reminder, now playing, the Pane button.
+6. Search the UI for "Orca" (Settings is the fastest page). New brand text in code, not in locale files, needs a Kin touch.
+
+Pushes to `upstream` are blocked (`git remote -v` shows a disabled push URL). Kin has no remote of its own yet.
+
+## Kin Notch (`J:\Work\kin-notch`, separate app)
+
+The notch is a separate Tauri 2 app, not part of Kin's build. Kin's side is `src/main/kin/notch/`:
+
+- `kin-notch-feed.ts`: local feed on 127.0.0.1 (free port, new 32-byte token each start, file `%LOCALAPPDATA%\Kin\notch-feed.json`, removed on quit). `GET /events` (SSE `alert`, `agent`), `POST /open`. Refuses requests with an Origin header.
+- `kin-notch-agents.ts` (+ test): turns per-pane agent status into one line (waiting beats working; "finished" once).
+- `kin-notch-service.ts`: subscribes to the agent hook server and calls the two above.
+
+While a notch is connected, Kin skips its own reminder and meeting toasts (`notifyMeeting`, `notify` in the reminder service). Kin's changes elsewhere: `kin-reminder-service.ts`, `kin-calendar-notify.ts`, `kin-calendar-service.ts` (`openKinMeeting`), `register-kin-handlers.ts` (one `startKinNotch()` line).
+
+Notch files and their owner: everything under `J:\Work\kin-notch` belongs to the notch app; Kin only owns the files listed above.
+
+## Google Calendar (feature c1)
+
+Kin reads the primary calendar only, scope `calendar.events.readonly`, through the person's own Google app:
+
+1. Google Cloud Console: new project, enable the Google Calendar API.
+2. Google Auth Platform: Branding (name Kin), Audience External, then **Publish app** (In production).
+   In Testing, Google ends the sign-in after 7 days.
+3. Clients: create a **Desktop app** client, download its JSON.
+4. In Kin: Today column, Connect Google Calendar, pick the JSON, allow access in the browser
+   ("Google hasn't verified this app" is expected for a personal app: Advanced, Go to Kin).
+
+How the sign-in stays alive: the browser sign-in (PKCE, a one-time local port) gives a refresh token.
+Kin keeps it encrypted in `google-calendar.bin` and trades it for a one-hour access token when needed;
+nothing else stores or sees a token. When Google ends the sign-in (password change, access removed at
+myaccount.google.com, app deleted or left in Testing), the Today column shows "Connect again".
+Disconnect deletes the file and asks Google to revoke the sign-in.
