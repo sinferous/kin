@@ -1,3 +1,13 @@
+# Kin pack: every text file is LF in the repo and in checkouts. Rules below override this line.
+* text=auto eol=lf
+# Windows scripts keep CRLF in checkouts (the repo copy stays LF).
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.nsh text eol=crlf
+# Test fixtures are byte-exact recordings (some are CRLF PTY transcripts): never convert them.
+/src/main/**/__fixtures__/** -text
+
 # CRLF shebangs break Vite's SSR transform.
 /config/scripts/**/*.mjs text eol=lf
 /skill-guides/*.md text eol=lf

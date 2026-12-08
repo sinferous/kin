@@ -1,3 +1,5 @@
+> **This is Kin**, a personal Windows build of Orca (MIT). To install it, follow [`AGENTS.md`](AGENTS.md) ("Install Kin"). Kin's own notes: [`KIN.md`](KIN.md). Companion app: `sinferous/kin-notch`. The rest of this README is upstream Orca's.
+
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>

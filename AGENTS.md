@@ -1,3 +1,84 @@
+# Install Kin (start here)
+
+Kin is a personal Windows build of Orca (stablyai/orca, MIT licence, see `LICENSE`). This private repo is a squashed snapshot of the `kin` branch: one commit, no upstream history. Kin's own notes are in [`KIN.md`](KIN.md).
+
+Companion app: **Kin Notch**, private repo `sinferous/kin-notch`, which has its own `AGENTS.md`. Install Kin first. The notch reads a local feed that Kin starts, so without Kin it shows only music.
+
+## Rules for the installing agent
+
+- Windows 10 or 11, x64 only.
+- Before `pnpm install` and before the build, check free RAM with `(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB`. You need at least 6 GB free and usage under 80%. Run one heavy job at a time.
+- Run the installer from a normal PowerShell or cmd window, never from a terminal inside Kin: the installer closes Kin.
+- Never print, copy or upload `%LOCALAPPDATA%\Kin\notch-feed.json` or `%APPDATA%\Kin\kin\google-calendar.bin`. Both hold secrets.
+
+## Prerequisites
+
+| Tool | Tested version | Check |
+| --- | --- | --- |
+| Git | 2.55 | `git --version` |
+| GitHub CLI, signed in with access to `sinferous/kin` | 2.105 | `gh auth status` |
+| Node.js | 24 (24.18.0) | `node -v` |
+| pnpm | 12.18.0 (the `packageManager` in `package.json`) | `pnpm -v` |
+| Python 3 | 3.14 | `python --version` |
+| Visual Studio 2022 Build Tools, workload "Desktop development with C++" | 17.x | `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` exists |
+
+pnpm: run `npm install -g pnpm@12.18.0`. On Windows, `corepack enable` fails with `EPERM` outside an elevated shell.
+
+## Steps
+
+1. Allow long paths, then clone (about 43,000 files):
+
+   ```powershell
+   git config --global core.longpaths true
+   gh repo clone sinferous/kin J:\Work\Kin
+   cd J:\Work\Kin
+   ```
+
+   Any folder works. The steps below run from the repo root.
+
+2. Install dependencies. This compiles native modules and takes several minutes:
+
+   ```powershell
+   pnpm install
+   ```
+
+3. Build the installer from **cmd** (not PowerShell). VsDevCmd must run first: without it, packaging can fail with `spawnSync C:\WINDOWS\System32\cl.exe ENOENT`, because the toolchain check skips some Build Tools versions.
+
+   ```bat
+   call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+   pnpm run build:desktop
+   pnpm run ensure:electron-runtime
+   pnpm exec electron-builder --config config/electron-builder.config.cjs --win
+   ```
+
+   Output: `dist\Kin-Setup.exe`.
+
+4. Install: close Kin if it runs, then run `dist\Kin-Setup.exe`. It installs per user to `%LOCALAPPDATA%\Programs\orca\Kin.exe`. The folder keeps upstream's name; the app is Kin (`appId local.kin.app`), so it runs beside an installed Orca.
+
+5. Start Kin from the Start menu ("Kin").
+
+## Verify (done when)
+
+- `Test-Path "$env:LOCALAPPDATA\Programs\orca\Kin.exe"` is `True`.
+- The Kin window opens with the Kin top bar and the Today column.
+- While Kin runs, `Test-Path "$env:LOCALAPPDATA\Kin\notch-feed.json"` is `True`. Check that it exists only; never print it.
+
+## Optional
+
+- **Google Calendar:** each person uses their own Google app. Follow "Google Calendar" in `KIN.md`.
+- **Dev run without installing:** `$env:ORCA_DEV_USER_DATA_PATH = 'J:\Work\kin-profile'; pnpm dev`. Use its own profile folder, never the installed app's.
+- **Kin Notch:** after Kin works, install `sinferous/kin-notch` (see its `AGENTS.md`).
+
+## Uninstall
+
+Settings > Apps > Installed apps > Kin > Uninstall. Kin's data stays in `%APPDATA%\Kin`; delete that folder only if the user asks.
+
+---
+
+# Working on this code
+
+The rules below are upstream Orca's contributor rules, and they apply to Kin too. Kin-only notes (where Kin code lives, the upstream files Kin changes, pulling upstream) are in [`KIN.md`](KIN.md).
+
 # Never steal focus
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
