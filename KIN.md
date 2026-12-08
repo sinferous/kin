@@ -86,6 +86,18 @@ Once a month, or when upstream ships something wanted:
 
 Pushes to `upstream` are blocked (`git remote -v` shows a disabled push URL). Kin has no remote of its own yet.
 
+## Kin Notch (`J:\Work\kin-notch`, separate app)
+
+The notch is a separate Tauri 2 app, not part of Kin's build. Kin's side is `src/main/kin/notch/`:
+
+- `kin-notch-feed.ts`: local feed on 127.0.0.1 (free port, new 32-byte token each start, file `%LOCALAPPDATA%\Kin\notch-feed.json`, removed on quit). `GET /events` (SSE `alert`, `agent`), `POST /open`. Refuses requests with an Origin header.
+- `kin-notch-agents.ts` (+ test): turns per-pane agent status into one line (waiting beats working; "finished" once).
+- `kin-notch-service.ts`: subscribes to the agent hook server and calls the two above.
+
+While a notch is connected, Kin skips its own reminder and meeting toasts (`notifyMeeting`, `notify` in the reminder service). Kin's changes elsewhere: `kin-reminder-service.ts`, `kin-calendar-notify.ts`, `kin-calendar-service.ts` (`openKinMeeting`), `register-kin-handlers.ts` (one `startKinNotch()` line).
+
+Notch files and their owner: everything under `J:\Work\kin-notch` belongs to the notch app; Kin only owns the files listed above.
+
 ## Google Calendar (feature c1)
 
 Kin reads the primary calendar only, scope `calendar.events.readonly`, through the person's own Google app:

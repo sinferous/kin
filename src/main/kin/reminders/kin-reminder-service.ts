@@ -11,6 +11,7 @@ import {
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { loadKinReminders, saveKinReminders } from './kin-reminder-store'
+import { sendKinNotchAlert } from '../notch/kin-notch-feed'
 import {
   advanceIfRepeating,
   describeAlert,
@@ -54,6 +55,11 @@ function persist(): void {
   broadcast()
 }
 
+/** A click on a reminder in Kin Notch: same as a click on its toast. */
+export function showKinReminders(): void {
+  revealReminders()
+}
+
 function revealReminders(): void {
   const window = getTrustedUIRendererWindow()
   if (!window) {
@@ -64,6 +70,10 @@ function revealReminders(): void {
 }
 
 function notify(title: string, body: string): void {
+  // Kin Notch, when it runs, shows the reminder instead of a Windows toast.
+  if (sendKinNotchAlert({ kind: 'reminder', title, body })) {
+    return
+  }
   if (!Notification.isSupported()) {
     return
   }

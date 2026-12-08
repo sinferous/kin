@@ -282,6 +282,11 @@ export function getKinCalendarState(sender: Electron.WebContents): KinCalendarSt
 }
 
 /** The renderer asks by key; only a link Google gave for a known meeting is opened. */
+/** A click on a meeting alert in Kin Notch: same as a click on its toast. */
+export function openKinMeeting(key: string): void {
+  openMeeting(meetings.find((m) => m.key === key))
+}
+
 export function joinKinMeeting(key: string): void {
   const meeting = meetings.find((m) => m.key === key)
   if (meeting?.joinUrl) {

@@ -25,6 +25,7 @@ import { KIN_TV_CHANNELS } from '../../shared/kin/kin-tv-types'
 import { unwatchKinTv, watchKinTv } from './player/kin-tv-mirror'
 import { KIN_SYSTEM_CHANNELS } from '../../shared/kin/kin-system-stats'
 import { sampleKinSystemStats } from './system/kin-system-stats-service'
+import { startKinNotch } from './notch/kin-notch-service'
 
 export function registerKinHandlers(): void {
   ipcMain.handle(KIN_PLAYER_CHANNELS.search, (_event, query: unknown, partition: unknown) =>
@@ -50,5 +51,6 @@ export function registerKinHandlers(): void {
   void app.whenReady().then(() => {
     startKinReminders()
     startKinCalendar()
+    startKinNotch()
   })
 }
