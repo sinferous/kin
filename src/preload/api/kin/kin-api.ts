@@ -3,6 +3,7 @@ import type { KinCalendarAction, KinCalendarState } from '../../../shared/kin/ki
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
 import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
 import type { KinTvFrame, KinTvTarget } from '../../../shared/kin/kin-tv-types'
+import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
 export type KinApi = {
@@ -29,6 +30,10 @@ export type KinApi = {
   player: {
     /** YouTube search through a browser profile's session. */
     search: (query: string, partition: string) => Promise<KinVideoResult[]>
+  }
+  system: {
+    /** Whole-PC CPU and RAM use; CPU covers the time since the previous call. */
+    sample: () => Promise<KinSystemStats>
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

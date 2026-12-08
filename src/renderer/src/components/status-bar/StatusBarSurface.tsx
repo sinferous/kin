@@ -15,6 +15,7 @@ import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
 import { StatusBarUsageArea } from './StatusBarUsageArea'
+import { KinSystemStatsSegment } from '@/kin/system/KinSystemStatsSegment'
 import { scrollStripSidewaysOnWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -96,6 +97,8 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
+      {/* Kin: whole-PC CPU and RAM first, then agent usage. */}
+      <KinSystemStatsSegment />
       <StatusBarUsageArea controller={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of

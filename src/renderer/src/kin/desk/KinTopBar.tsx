@@ -54,9 +54,15 @@ export function KinTopBar(): React.JSX.Element {
 
   return (
     <header className="kin-topbar" data-kin-topbar="">
-      <div className="kin-brand">
+      <button
+        type="button"
+        className="kin-brand"
+        aria-label="Application menu"
+        title="Menu"
+        onClick={() => window.api.ui.popupMenu()}
+      >
         <KinMark variant="lockup" className="h-[20px] w-auto" />
-      </div>
+      </button>
       <nav className="kin-tabs" aria-label="Workspaces">
         {tabs.map((tab) => {
           const on = activeView === 'terminal' && tab.matchKey === activeKey

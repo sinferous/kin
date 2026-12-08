@@ -41,6 +41,8 @@ import {
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useNow } from '@/lib/window-activity/use-now'
+import { KinUsageChip } from '@/kin/usage/KinUsageChip'
+import { buildKinUsageGroups, kinUsageResetTimes } from '../../../../../shared/kin/kin-usage-chip'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
 
@@ -275,17 +277,21 @@ export function ProviderSegment({
   const sections = getStatusBarUsageSections(p, mode, t)
   const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
   const showLabels = mode === 'verbose' || !compact
+  // Kin: the wide bar shows its own one-line chip (bars, numbers, dimmed resets); narrow keeps upstream.
+  const kinView = !compact && mode !== 'compact' && p !== null
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const now = useResetCountdownClock(
     !countdownActive
       ? []
-      : template && p
-        ? [p.session?.resetsAt, p.weekly?.resetsAt, p.fableWeekly?.resetsAt, p.monthly?.resetsAt]
-        : mode === 'verbose'
-          ? groupedBuckets
-              .filter((bucket) => clampUsedPercent(bucket.usedPercent) >= USAGE_WARNING_PERCENT)
-              .map((bucket) => bucket.resetsAt)
-          : []
+      : kinView && p && kinUsageResetTimes(p).length > 0
+        ? kinUsageResetTimes(p)
+        : template && p
+          ? [p.session?.resetsAt, p.weekly?.resetsAt, p.fableWeekly?.resetsAt, p.monthly?.resetsAt]
+          : mode === 'verbose'
+            ? groupedBuckets
+                .filter((bucket) => clampUsedPercent(bucket.usedPercent) >= USAGE_WARNING_PERCENT)
+                .map((bucket) => bucket.resetsAt)
+            : []
   )
 
   const compactBar = barMode === 'compact'
@@ -364,6 +370,18 @@ export function ProviderSegment({
     mode === 'compact' && (tightest || p.prepaidBalance) && !measuring
       ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
       : undefined
+
+  const kinGroups = kinView && !showBalance ? buildKinUsageGroups(p, display, now) : null
+  if (kinGroups) {
+    return (
+      <KinUsageChip
+        p={p}
+        groups={kinGroups}
+        display={display}
+        title={measuring ? undefined : hostLabel}
+      />
+    )
+  }
 
   return (
     <span className={chipClass} title={compactTitle}>

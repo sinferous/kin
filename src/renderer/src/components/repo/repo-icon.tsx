@@ -166,16 +166,19 @@ export function RepoIconGlyph({
   if (repoIcon?.type === 'letters') {
     const light = softMarkColors(color, 'light')
     const dark = softMarkColors(color, 'dark')
+    // Kin: a faint wash of the letters' color with a hairline edge, so the marks sit quietly in the list.
     const markColors: React.CSSProperties & Record<`--mark-${string}`, string> = {
-      '--mark-bg-light': light.background,
-      '--mark-bg-dark': dark.background,
+      '--mark-bg-light': `color-mix(in srgb, ${light.foreground} 9%, transparent)`,
+      '--mark-bg-dark': `color-mix(in srgb, ${dark.foreground} 11%, transparent)`,
+      '--mark-ring-light': `color-mix(in srgb, ${light.foreground} 22%, transparent)`,
+      '--mark-ring-dark': `color-mix(in srgb, ${dark.foreground} 24%, transparent)`,
       '--mark-fg-light': light.foreground,
-      '--mark-fg-dark': dark.foreground
+      '--mark-fg-dark': `color-mix(in srgb, ${dark.foreground} 85%, transparent)`
     }
     return (
       <span
         className={cn(
-          'inline-flex items-center justify-center overflow-hidden rounded-[22%] bg-(--mark-bg-light) font-semibold leading-none text-(--mark-fg-light) [container-type:size] dark:bg-(--mark-bg-dark) dark:text-(--mark-fg-dark)',
+          'kin-repo-mark inline-flex items-center justify-center overflow-hidden rounded-[22%] bg-(--mark-bg-light) font-medium leading-none text-(--mark-fg-light) [container-type:size] dark:bg-(--mark-bg-dark) dark:text-(--mark-fg-dark)',
           className,
           iconClassName
         )}

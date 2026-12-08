@@ -17,11 +17,14 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 
+/** Kin: Kin Mobile is hidden for now, whatever the setting says. Set true to bring it back. */
+export const KIN_SHOW_MOBILE = false
+
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
 ): boolean {
   // Default-off: existing profiles without a choice were migrated to an explicit true on load.
-  return settings?.showMobileButton === true
+  return KIN_SHOW_MOBILE && settings?.showMobileButton === true
 }
 
 export function shouldShowAutomationsButton(

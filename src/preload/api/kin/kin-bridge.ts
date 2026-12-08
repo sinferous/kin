@@ -20,6 +20,7 @@ import {
   type KinTvFrame,
   type KinTvTarget
 } from '../../../shared/kin/kin-tv-types'
+import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
 export const kinApi = {
@@ -72,6 +73,9 @@ export const kinApi = {
   player: {
     search: (query: string, partition: string): Promise<KinVideoResult[]> =>
       ipcRenderer.invoke(KIN_PLAYER_CHANNELS.search, query, partition)
+  },
+  system: {
+    sample: (): Promise<KinSystemStats> => ipcRenderer.invoke(KIN_SYSTEM_CHANNELS.sample)
   },
   tv: {
     watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),

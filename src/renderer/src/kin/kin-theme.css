@@ -95,9 +95,25 @@
 [data-kin-desk] {
   --window-controls-width: 0px;
 }
-/* The top bar shows the brand; hide the upstream titlebar mark. */
-[data-kin-desk] .titlebar-logo {
+/* The top bar shows the brand and opens the menu; hide the upstream titlebar mark button. */
+[data-kin-desk] .titlebar-logo-button {
   display: none;
+}
+/* The Kin mark as the application-menu button (outside Kin Desk). */
+.titlebar-logo-button {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  margin-right: 6px;
+  padding: 2px 4px 2px 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  transition: background 150ms;
+}
+.titlebar-logo-button:hover {
+  background: var(--accent);
 }
 
 .kin-topbar {
@@ -119,6 +135,22 @@
   align-items: center;
   gap: 8px;
   color: var(--foreground);
+}
+/* The Kin logo opens the application menu (File, Edit, View, Help...). */
+button.kin-brand {
+  -webkit-app-region: no-drag;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  transition: background 150ms;
+}
+button.kin-brand:hover,
+button.kin-brand:focus-visible {
+  background: var(--accent);
+  outline: none;
 }
 .kin-brand .kin-wordmark {
   font-size: 22px;
@@ -786,4 +818,74 @@
 .kin-cal-actions .kin-cal-note {
   margin-top: 0;
   flex: 1;
+}
+
+/* ---------- Status bar: usage and CPU/RAM chips ---------- */
+/* One calm line: dim labels and reset times, bright numbers, thin bars. */
+.kin-usage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.kin-usage-group,
+.kin-usage-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kin-usage-group {
+  gap: 10px;
+}
+.kin-usage-name {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.kin-usage-label {
+  color: var(--muted-foreground);
+}
+.kin-usage-bar {
+  width: 28px;
+  height: 4px;
+  flex-shrink: 0;
+}
+.kin-usage-track {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.kin-usage-bar > span {
+  background: color-mix(in srgb, var(--foreground) 55%, transparent);
+}
+.kin-usage-bar.is-high > span {
+  background: #e0a030;
+}
+.kin-usage-pct {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.kin-usage-reset {
+  color: var(--muted-foreground);
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.kin-usage-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+}
+.kin-sys-stats {
+  gap: 12px;
+  flex-shrink: 0;
+  padding-right: 14px;
+  border-right: 1px solid var(--border);
+}
+
+/* ---------- Project letter marks ---------- */
+/* Hairline edge in the mark's own color (fill and letters are set in repo-icon.tsx). */
+.kin-repo-mark {
+  box-shadow: inset 0 0 0 0.5px var(--mark-ring-light);
+  letter-spacing: 0.02em;
+}
+.dark .kin-repo-mark {
+  box-shadow: inset 0 0 0 0.5px var(--mark-ring-dark);
 }

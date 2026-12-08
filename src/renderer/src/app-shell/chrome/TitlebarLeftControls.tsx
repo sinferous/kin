@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { KinMark } from '@/kin/KinMark'
 import { useTranslate } from '@/i18n/use-translate'
@@ -147,25 +147,23 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <div className="titlebar-traffic-light-pad" />
         ) : hasCustomTitleBar ? (
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
-          <>
-            <KinMark className="titlebar-logo" />
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  className="titlebar-icon-button"
-                  ref={menuButtonRef}
-                  aria-label={t('auto.App.8b0b8eb54f', 'Application menu')}
-                  onClick={() => window.api.ui.popupMenu()}
-                  {...keepPaneFocusPressProps}
-                >
-                  <MoreHorizontal size={14} />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                {t('auto.App.8b0b8eb54f', 'Application menu')}
-              </TooltipContent>
-            </Tooltip>
-          </>
+          /* Kin: the logo itself opens the application menu (no separate "…" button). */
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                className="titlebar-logo-button"
+                ref={menuButtonRef}
+                aria-label={t('auto.App.8b0b8eb54f', 'Application menu')}
+                onClick={() => window.api.ui.popupMenu()}
+                {...keepPaneFocusPressProps}
+              >
+                <KinMark className="titlebar-logo" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {t('auto.App.8b0b8eb54f', 'Application menu')}
+            </TooltipContent>
+          </Tooltip>
         ) : (
           <div className="pl-2" />
         )}
