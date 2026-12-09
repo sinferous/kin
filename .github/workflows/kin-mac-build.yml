@@ -1,0 +1,65 @@
+name: Kin Mac build
+
+# Manual only. Builds an unsigned Apple Silicon Kin-arm64.dmg and keeps it as a run artifact.
+# No secrets are used. Mac runner minutes count 10x on a private repo: start one run at a time.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kin-mac-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Read the Bun version
+        id: bun
+        run: echo "version=$(tr -d '[:space:]' < config/.bun-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Bun and pnpm
+        run: npm install -g bun@${{ steps.bun.outputs.version }} pnpm@12.18.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the app
+        run: pnpm run build:desktop
+
+      - name: Build the native helpers
+        run: pnpm run build:native
+
+      - name: Prepare the Electron runtime
+        run: pnpm run ensure:electron-runtime
+
+      - name: Package the unsigned dmg (arm64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg --arm64
+
+      - name: Show what was built
+        run: ls -la dist
+
+      - name: Upload the dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kin-arm64-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 7
