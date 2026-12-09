@@ -130,6 +130,10 @@
 .kin-topbar button {
   -webkit-app-region: no-drag;
 }
+/* macOS: the traffic lights sit at the left (x 16 to about 62); start the brand after them. */
+.kin-topbar[data-kin-mac] {
+  padding-left: 84px;
+}
 .kin-brand {
   display: flex;
   align-items: center;

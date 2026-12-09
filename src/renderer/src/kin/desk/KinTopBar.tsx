@@ -12,6 +12,7 @@ import {
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
+import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { KinMark } from '../KinMark'
 import { useKinDeskStore } from './kin-desk-store'
 import { useKinDeskWorkspaces } from './use-kin-desk-workspaces'
@@ -53,7 +54,7 @@ export function KinTopBar(): React.JSX.Element {
   const lateCount = reminders.filter((r) => r.doneAt === null && r.dueAt < now).length
 
   return (
-    <header className="kin-topbar" data-kin-topbar="">
+    <header className="kin-topbar" data-kin-topbar="" data-kin-mac={isMac ? '' : undefined}>
       <button
         type="button"
         className="kin-brand"
