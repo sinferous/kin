@@ -63,6 +63,25 @@ pnpm: run `npm install -g pnpm@12.18.0`. On Windows, `corepack enable` fails wit
 - The Kin window opens with the Kin top bar and the Today column.
 - While Kin runs, `Test-Path "$env:LOCALAPPDATA\Kin\notch-feed.json"` is `True`. Check that it exists only; never print it.
 
+
+## Install Kin on Mac (Apple Silicon, unsigned)
+
+Kin on Mac has no now-playing feature (Windows only) and no Kin Notch (Windows only). The rest runs. The build runs on a GitHub Mac machine; no Mac tools are needed on your side except `gh`.
+
+Cost: a private repo bills Mac minutes at 10x. One build takes about 20 to 40 minutes. Start one run at a time.
+
+1. Check that Actions is on for the repo (it is off by default in this pack: `gh api repos/sinferous/kin/actions/permissions -q .enabled`). If `false`, turn it on: `gh api -X PUT repos/sinferous/kin/actions/permissions -F enabled=true`.
+2. Start the build: `gh workflow run kin-mac-build.yml -R sinferous/kin`
+3. Watch it: `gh run watch -R sinferous/kin` (pick the run).
+4. Download the dmg: `gh run download -R sinferous/kin -n Kin-arm64-dmg -D ~/Downloads/kin-mac`
+5. Open the dmg and drag Kin to Applications.
+6. The app is unsigned, so macOS blocks the first start. Run `xattr -dr com.apple.quarantine /Applications/Kin.app`, then open Kin. Or right-click Kin, choose Open, then Open again.
+7. Done when: the Kin window opens with the top bar and the Today column.
+
+Uninstall: drag Kin from Applications to the Bin. Data stays in `~/Library/Application Support/Kin`; delete it only if asked.
+
+The Mac build only works from `.github/workflows/kin-mac-build.yml`. This pack removed Orca's own workflows, because they ran on a timer in a private repo and used up minutes. Do the same on the next snapshot.
+
 ## Optional
 
 - **Google Calendar:** each person uses their own Google app. Follow "Google Calendar" in `KIN.md`.

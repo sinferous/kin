@@ -86,6 +86,10 @@ Once a month, or when upstream ships something wanted:
 
 Pushes to `upstream` are blocked (`git remote -v` shows a disabled push URL). Kin has no remote of its own yet.
 
+## Mac
+
+Kin builds for Mac (Apple Silicon, unsigned) through `.github/workflows/kin-mac-build.yml`; steps are in `AGENTS.md`. On Mac, now playing (`kin-media-service.ts` returns `unsupported`) and the notch are off: both are Windows-only.
+
 ## Kin Notch (`J:\Work\kin-notch`, separate app)
 
 The notch is a separate Tauri 2 app, not part of Kin's build. Kin's side is `src/main/kin/notch/`:
