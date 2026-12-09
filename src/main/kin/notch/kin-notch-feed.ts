@@ -7,6 +7,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { app } from 'electron'
 
@@ -26,6 +27,10 @@ let token = ''
 let lastAgent: string | null = null
 
 function feedFile(): string | null {
+  // macOS: ~/Library/Application Support/Kin (the notch reads the same path there).
+  if (process.platform === 'darwin') {
+    return join(homedir(), 'Library', 'Application Support', 'Kin', 'notch-feed.json')
+  }
   const base = process.env.LOCALAPPDATA
   return base ? join(base, 'Kin', 'notch-feed.json') : null
 }
@@ -126,7 +131,10 @@ export function startKinNotchFeed(onOpen: (open: KinNotchOpen) => void): void {
     }
     try {
       mkdirSync(join(file, '..'), { recursive: true })
-      writeFileSync(file, JSON.stringify({ port: address.port, token, pid: process.pid }))
+      // The file holds the token: owner-only on macOS (the Windows profile ACL covers Windows).
+      writeFileSync(file, JSON.stringify({ port: address.port, token, pid: process.pid }), {
+        mode: 0o600
+      })
     } catch (error) {
       console.warn('[kin-notch] could not write the feed file:', error)
     }
