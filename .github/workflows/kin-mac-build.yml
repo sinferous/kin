@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install mobile dependencies (the build bundles the mobile web app)
+        run: pnpm -C mobile install --frozen-lockfile
+
       - name: Build the app
         run: pnpm run build:desktop
 
