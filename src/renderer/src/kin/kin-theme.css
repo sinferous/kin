@@ -175,6 +175,10 @@ button.kin-brand:focus-visible {
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
 }
+/* macOS: Kin Notch does not run on Mac, so the pill track can use the free width. */
+.kin-topbar[data-kin-mac] .kin-tabs {
+  max-width: none;
+}
 .kin-tab {
   position: relative;
   z-index: 1;
