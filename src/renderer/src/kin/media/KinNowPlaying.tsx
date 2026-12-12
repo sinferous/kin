@@ -9,6 +9,7 @@ import { useKinTvMirror } from './use-kin-tv-mirror'
 import { isKinOwnMediaApp } from '../../../../shared/kin/kin-tv-geometry'
 import { openKinPlayer, useKinPlayer } from '../player/kin-player'
 import { KinPlayerAddress, KinPlayerBlock } from '../player/KinPlayerBlock'
+import { KinSectionHead, useKinFolded } from '../desk/KinSectionHead'
 
 function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -32,13 +33,16 @@ function useLivePosition(positionMs: number, updatedAt: number, playing: boolean
 
 function KinDisc({
   cover,
-  spinning
+  spinning,
+  small = false
 }: {
   cover: string | null
   spinning: boolean
+  /** The 44 px disc of the compact music row. */
+  small?: boolean
 }): React.JSX.Element {
   return (
-    <div className="kin-disc-wrap" aria-hidden>
+    <div className={cn('kin-disc-wrap', small && 'is-small')} aria-hidden>
       <div className={cn('kin-disc', spinning && 'is-spinning')}>
         {cover ? <img src={cover} alt="" /> : <div className="kin-cover-empty size-full" />}
         <i className="kin-disc-grooves" />
@@ -106,14 +110,21 @@ function KinSessionPlaying(): React.JSX.Element {
   const ownSession = session !== null && isKinOwnMediaApp(session.app)
   // Chrome or Spotify playing: their thumbnail, not a Kin page's picture.
   const live = mirror.live && (session === null || ownSession)
+  const folded = useKinFolded('media')
+  const appLabel = session ? kinMediaAppLabel(session.app) : mirror.target ? 'Kin' : ''
+  const head = (
+    <KinSectionHead id="media" label={appLabel ? `Now playing · ${appLabel}` : 'Now playing'}>
+      <KinOpenPlayerButton />
+    </KinSectionHead>
+  )
+  if (folded) {
+    return <div className="kin-player">{head}</div>
+  }
 
   if (!session && mirror.target) {
     return (
       <div className="kin-player">
-        <div className="kin-label flex items-center justify-between">
-          <span className="truncate">Now playing · Kin</span>
-          <KinOpenPlayerButton />
-        </div>
+        {head}
         <KinMiniTv cover={null} playing live={live} canvasRef={canvasRef} />
         <div className="mt-3 min-w-0 text-center">
           <div
@@ -130,14 +141,11 @@ function KinSessionPlaying(): React.JSX.Element {
   if (!session) {
     return (
       <div className="kin-player">
-        <div className="kin-label flex items-center justify-between">
-          <span>Now playing</span>
-          <KinOpenPlayerButton />
-        </div>
-        <div className="mb-3 text-[13px] text-muted-foreground">
+        {head}
+        <div className="kin-empty mb-3">
           {media.kind === 'unsupported'
             ? 'Media controls work on Windows only.'
-            : 'Nothing playing. Play something in Chrome or Spotify, or here.'}
+            : 'Nothing playing.'}
         </div>
         <KinPlayerAddress />
       </div>
@@ -149,21 +157,35 @@ function KinSessionPlaying(): React.JSX.Element {
   const progress = duration > 0 ? (shown / duration) * 100 : 0
   return (
     <div className="kin-player">
-      <div className="kin-label flex items-center justify-between">
-        <span className="truncate">Now playing · {kinMediaAppLabel(session.app)}</span>
-        <KinOpenPlayerButton />
-      </div>
+      {head}
       {cover.isVideo || live ? (
-        <KinMiniTv cover={cover.art} playing={playing} live={live} canvasRef={canvasRef} />
+        <>
+          <KinMiniTv cover={cover.art} playing={playing} live={live} canvasRef={canvasRef} />
+          <div className="mt-3 min-w-0 text-center">
+            <div
+              className="truncate text-[14px] font-semibold text-foreground"
+              title={session.title}
+            >
+              {session.title || 'Untitled'}
+            </div>
+            <div className="truncate text-[12px] text-muted-foreground">{session.artist}</div>
+          </div>
+        </>
       ) : (
-        <KinDisc cover={cover.art} spinning={playing} />
-      )}
-      <div className="mt-3 min-w-0 text-center">
-        <div className="truncate text-[14px] font-semibold text-foreground" title={session.title}>
-          {session.title || 'Untitled'}
+        // Music: a compact row with a small spinning disc, title and artist.
+        <div className="kin-mini">
+          <KinDisc cover={cover.art} spinning={playing} small />
+          <div className="min-w-0">
+            <div
+              className="truncate text-[13px] font-semibold text-foreground"
+              title={session.title}
+            >
+              {session.title || 'Untitled'}
+            </div>
+            <div className="truncate text-[12px] text-muted-foreground">{session.artist}</div>
+          </div>
         </div>
-        <div className="truncate text-[12px] text-muted-foreground">{session.artist}</div>
-      </div>
+      )}
       {duration > 0 ? (
         <>
           <div className="kin-bar" aria-hidden>

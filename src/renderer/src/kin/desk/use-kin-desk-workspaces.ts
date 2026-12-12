@@ -15,20 +15,27 @@ export type KinDeskTab = {
   label: string
   unread: boolean
   lastActivityAt: number
+  /** The project's badge colour (repo badgeColor); '' for folder workspaces. */
+  color: string
+  /** Open tabs in the workspace (chats, terminals, browser pages). */
+  tabCount: number
 }
 
 const MAX_TABS = 7
 
 export function useKinDeskWorkspaces(): { tabs: KinDeskTab[]; activeKey: string | null } {
-  const { worktreesByRepo, folderWorkspaces, activeKey } = useAppStore(
+  const { worktreesByRepo, folderWorkspaces, activeKey, repos, tabsByWorktree } = useAppStore(
     useShallow((s) => ({
       worktreesByRepo: s.worktreesByRepo,
       folderWorkspaces: s.folderWorkspaces,
-      activeKey: s.activeWorkspaceKey ?? null
+      activeKey: s.activeWorkspaceKey ?? null,
+      repos: s.repos,
+      tabsByWorktree: s.tabsByWorktree
     }))
   )
   const tabs = useMemo(() => {
     const all: KinDeskTab[] = []
+    const colorByRepo = new Map((repos ?? []).map((r) => [r.id, r.badgeColor ?? '']))
     for (const list of Object.values(worktreesByRepo ?? {})) {
       for (const wt of list ?? []) {
         if (wt.isArchived) {
@@ -39,7 +46,9 @@ export function useKinDeskWorkspaces(): { tabs: KinDeskTab[]; activeKey: string 
           matchKey: worktreeWorkspaceKey(wt.id),
           label: wt.displayName || wt.path.split(/[\\/]/).pop() || wt.path,
           unread: wt.isUnread,
-          lastActivityAt: wt.lastActivityAt ?? 0
+          lastActivityAt: wt.lastActivityAt ?? 0,
+          color: colorByRepo.get(wt.repoId) ?? '',
+          tabCount: tabsByWorktree?.[wt.id]?.length ?? 0
         })
       }
     }
@@ -52,7 +61,9 @@ export function useKinDeskWorkspaces(): { tabs: KinDeskTab[]; activeKey: string 
         matchKey: folderWorkspaceKey(fw.id),
         label: fw.name || fw.folderPath,
         unread: false,
-        lastActivityAt: fw.lastActivityAt ?? 0
+        lastActivityAt: fw.lastActivityAt ?? 0,
+        color: '',
+        tabCount: 0
       })
     }
     all.sort((a, b) => b.lastActivityAt - a.lastActivityAt)
@@ -62,6 +73,6 @@ export function useKinDeskWorkspaces(): { tabs: KinDeskTab[]; activeKey: string 
       shown[shown.length - 1] = active
     }
     return shown
-  }, [worktreesByRepo, folderWorkspaces, activeKey])
+  }, [worktreesByRepo, folderWorkspaces, activeKey, repos, tabsByWorktree])
   return { tabs, activeKey }
 }

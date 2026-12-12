@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { formatKinGigabytes, type KinSystemStats } from '../../../../shared/kin/kin-system-stats'
 import { UsageBar } from '@/components/status-bar/usage/usage-meter'
 import { cn } from '@/lib/class-names'
-import { KIN_USAGE_HIGH_PERCENT } from '../../../../shared/kin/kin-usage-chip'
+import { kinUsageLevel } from '../../../../shared/kin/kin-usage-chip'
 
 const SAMPLE_MS = 2000
 
@@ -48,7 +48,7 @@ function Meter({ label, percent }: { label: string; percent: number | null }): R
       <UsageBar
         usedPercent={percent ?? 0}
         display="used"
-        className={cn('kin-usage-bar', (percent ?? 0) >= KIN_USAGE_HIGH_PERCENT && 'is-high')}
+        className={cn('kin-usage-bar', `is-${kinUsageLevel(percent ?? 0)}`)}
         trackClassName="kin-usage-track"
       />
       <span className="kin-usage-pct">{percent === null ? '--' : `${percent}%`}</span>
