@@ -24,6 +24,7 @@ import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 import { KinTopBar } from '../kin/desk/KinTopBar'
+import { KinSidebarRail } from '../kin/desk/KinSidebarRail'
 import { KinTodayColumn } from '../kin/desk/KinTodayColumn'
 
 // Skips the shell render each workspace switch causes; its props only change on toggle.
@@ -221,6 +222,8 @@ export function AppWorkspaceShell(props: {
       {/* Kin Desk: top bar over the upstream frame, Today column to its right. */}
       <KinTopBar />
       <div className="kin-desk-row flex flex-row flex-1 min-h-0 overflow-hidden" data-kin-desk="">
+        {/* Kin: project icon rail while the sidebar is closed. */}
+        <KinSidebarRail />
         <div
           className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
           data-shell-card=""

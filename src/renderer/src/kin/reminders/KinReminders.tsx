@@ -14,6 +14,7 @@ import { cn } from '@/lib/class-names'
 import { KinReminderForm } from './KinReminderForm'
 import { addDays, atTime, formatClock, formatDay, startOfDay } from './kin-reminder-time'
 import { changeKinReminder, useKinReminders } from './use-kin-reminders'
+import { KinSectionHead, useKinFolded } from '../desk/KinSectionHead'
 
 /** Rows shown before "Show all". */
 const COLLAPSED_ROWS = 6
@@ -125,13 +126,13 @@ export function KinReminders({ now }: { now: number }): React.JSX.Element {
   const [showAll, setShowAll] = useState(false)
   const groups = sections(reminders, now)
   const total = groups.reduce((sum, group) => sum + group.rows.length, 0)
+  const folded = useKinFolded('reminders')
   let budget = showAll ? Number.POSITIVE_INFINITY : COLLAPSED_ROWS
 
   return (
     <section className="kin-block" aria-label="Reminders">
-      <div className="kin-rem-head">
-        <span className="kin-label">Reminders</span>
-        {!adding ? (
+      <KinSectionHead id="reminders" label="Reminders">
+        {!adding && !folded ? (
           <button
             type="button"
             className="kin-rem-add"
@@ -144,67 +145,71 @@ export function KinReminders({ now }: { now: number }): React.JSX.Element {
             Add
           </button>
         ) : null}
-      </div>
-      {adding ? (
-        <KinReminderForm
-          submitLabel="Add"
-          onCancel={() => setAdding(false)}
-          onSubmit={(input) => {
-            changeKinReminder({ type: 'create', input })
-            setAdding(false)
-          }}
-        />
-      ) : null}
-      {total === 0 && !adding ? (
-        <div className="text-[13px] text-muted-foreground">
-          Nothing due. Add a reminder or a deadline and Windows will alert you on time.
-        </div>
-      ) : null}
-      {groups.map((group) => {
-        if (budget <= 0) {
-          return null
-        }
-        const rows = group.rows.slice(0, budget)
-        budget -= rows.length
-        return (
-          <div key={group.label} className="kin-rem-group">
-            {groups.length > 1 || group.label !== 'Today' ? (
-              <div className={cn('kin-rem-sub', group.label === 'Late' && 'is-late')}>
-                {group.label}
+      </KinSectionHead>
+      {folded ? null : (
+        <>
+          {adding ? (
+            <KinReminderForm
+              submitLabel="Add"
+              onCancel={() => setAdding(false)}
+              onSubmit={(input) => {
+                changeKinReminder({ type: 'create', input })
+                setAdding(false)
+              }}
+            />
+          ) : null}
+          {total === 0 && !adding ? <div className="kin-empty">Nothing due.</div> : null}
+          {groups.map((group) => {
+            if (budget <= 0) {
+              return null
+            }
+            const rows = group.rows.slice(0, budget)
+            budget -= rows.length
+            return (
+              <div key={group.label} className="kin-rem-group">
+                {groups.length > 1 || group.label !== 'Today' ? (
+                  <div className={cn('kin-rem-sub', group.label === 'Late' && 'is-late')}>
+                    {group.label}
+                  </div>
+                ) : null}
+                {rows.map((reminder) =>
+                  editingId === reminder.id ? (
+                    <KinReminderForm
+                      key={reminder.id}
+                      initial={reminder}
+                      submitLabel="Save"
+                      onCancel={() => setEditingId(null)}
+                      onSubmit={(input) => {
+                        changeKinReminder({ type: 'edit', id: reminder.id, input })
+                        setEditingId(null)
+                      }}
+                    />
+                  ) : (
+                    <ReminderRow
+                      key={reminder.id}
+                      reminder={reminder}
+                      now={now}
+                      onEdit={() => {
+                        setAdding(false)
+                        setEditingId(reminder.id)
+                      }}
+                    />
+                  )
+                )}
               </div>
-            ) : null}
-            {rows.map((reminder) =>
-              editingId === reminder.id ? (
-                <KinReminderForm
-                  key={reminder.id}
-                  initial={reminder}
-                  submitLabel="Save"
-                  onCancel={() => setEditingId(null)}
-                  onSubmit={(input) => {
-                    changeKinReminder({ type: 'edit', id: reminder.id, input })
-                    setEditingId(null)
-                  }}
-                />
-              ) : (
-                <ReminderRow
-                  key={reminder.id}
-                  reminder={reminder}
-                  now={now}
-                  onEdit={() => {
-                    setAdding(false)
-                    setEditingId(reminder.id)
-                  }}
-                />
-              )
-            )}
-          </div>
-        )
-      })}
-      {total > COLLAPSED_ROWS ? (
-        <button type="button" className="kin-rem-more-link" onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Show less' : `Show all ${total}`}
-        </button>
-      ) : null}
+            )
+          })}
+          {total > COLLAPSED_ROWS ? (
+            <button
+              type="button"
+              className="kin-rem-more-link"
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? 'Show less' : `Show all ${total}`}
+            </button>
+          ) : null}
+        </>
+      )}
     </section>
   )
 }

@@ -114,7 +114,12 @@ export function SidebarSectionHeader({
         {titleAccessory}
         {summary}
       </div>
-      {actions == null ? null : <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {actions == null ? null : (
+        // Kin: data-kin-section-actions lets the Kin theme show these icons on hover only.
+        <div className="flex shrink-0 items-center gap-1" data-kin-section-actions="">
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

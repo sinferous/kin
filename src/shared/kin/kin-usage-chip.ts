@@ -14,6 +14,18 @@ import { formatPoolGroupLabel } from '../agent-usage/display/grouped-usage-pool'
 
 /** From here a bar turns amber, so a nearly full limit or a busy PC stands out. */
 export const KIN_USAGE_HIGH_PERCENT = 80
+/** From here a bar turns amber; under it, green. */
+export const KIN_USAGE_MID_PERCENT = 50
+
+export type KinUsageLevel = 'ok' | 'mid' | 'high'
+
+/** Bar colour level: green under 50%, amber 50-79%, red from 80%. */
+export function kinUsageLevel(usedPercent: number): KinUsageLevel {
+  if (usedPercent >= KIN_USAGE_HIGH_PERCENT) {
+    return 'high'
+  }
+  return usedPercent >= KIN_USAGE_MID_PERCENT ? 'mid' : 'ok'
+}
 
 export type KinUsageWindowView = {
   key: string

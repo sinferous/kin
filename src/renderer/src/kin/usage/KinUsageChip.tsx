@@ -4,7 +4,7 @@ import React from 'react'
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { UsagePercentageDisplay } from '../../../../shared/agent-usage/display/usage-percentage-display'
 import {
-  KIN_USAGE_HIGH_PERCENT,
+  kinUsageLevel,
   kinUsageTitle,
   type KinUsageGroupView
 } from '../../../../shared/kin/kin-usage-chip'
@@ -41,10 +41,7 @@ export function KinUsageChip({
                 <UsageBar
                   usedPercent={w.usedPercent}
                   display="used"
-                  className={cn(
-                    'kin-usage-bar',
-                    w.usedPercent >= KIN_USAGE_HIGH_PERCENT && 'is-high'
-                  )}
+                  className={cn('kin-usage-bar', `is-${kinUsageLevel(w.usedPercent)}`)}
                   trackClassName="kin-usage-track"
                 />
                 <span className="kin-usage-pct">{`${w.shownPercent}%`}</span>

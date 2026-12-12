@@ -1,6 +1,6 @@
 // Kin feature (c1): the top of the Today column. Connected, it counts down to the next meeting and
 // lists the rest of today's; otherwise it shows the clock and how to connect Google Calendar.
-import { MoreHorizontal, Video } from 'lucide-react'
+import { MoreHorizontal, RefreshCw, Video } from 'lucide-react'
 import type { KinCalendarState, KinMeeting } from '../../../../shared/kin/kin-calendar-types'
 import { kinClockParts } from '../../../../shared/kin/kin-time'
 import {
@@ -11,12 +11,74 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { addDays, formatClock, formatDay, startOfDay } from '../reminders/kin-reminder-time'
+import { agendaDays } from './kin-agenda'
 import { joinKinMeeting, kinCalendarAction, useKinCalendar } from './use-kin-calendar'
 import { useKinNow } from '../use-kin-now'
+import { KinSectionHead, useKinFolded } from '../desk/KinSectionHead'
 
 /** A meeting after today and further away than this shows the clock instead of a countdown. */
 const COUNTDOWN_MAX_MS = 12 * 60 * 60 * 1000
-const MAX_LATER_ROWS = 4
+
+/** Scrollable list of the rest of this month, grouped by day. */
+function MonthAgenda({
+  meetings,
+  now
+}: {
+  meetings: readonly KinMeeting[]
+  now: number
+}): React.JSX.Element | null {
+  const days = agendaDays(meetings, now)
+  const folded = useKinFolded('calendar')
+  const dateText = (at: number): string =>
+    new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' })
+  if (days.length === 0) {
+    return null
+  }
+  return (
+    <div className="kin-cal-upcoming">
+      <KinSectionHead id="calendar" label="Upcoming" />
+      {folded ? null : (
+        <div className="kin-cal-agenda" role="list" aria-label="This month">
+          {days.map((day) => (
+            <div key={day.key} className="kin-cal-day" role="listitem">
+              <div className="kin-cal-day-head">
+                {day.label}
+                {dateText(day.key) !== day.label ? (
+                  <span className="kin-cal-day-date"> {dateText(day.key)}</span>
+                ) : null}
+              </div>
+              {day.items.map((m) => (
+                <div
+                  key={m.key}
+                  className={
+                    m.allDay ? 'kin-rem kin-cal-event is-all-day' : 'kin-rem kin-cal-event'
+                  }
+                >
+                  <span className="kin-rem-when tabular-nums">
+                    {m.allDay ? 'All day' : formatClock(m.startMs)}
+                  </span>
+                  <span className="kin-rem-title" title={m.title}>
+                    {m.title}
+                  </span>
+                  {m.joinUrl ? (
+                    <button
+                      type="button"
+                      className="kin-rem-more"
+                      aria-label={`Join ${m.title}`}
+                      onClick={() => joinKinMeeting(m.key)}
+                    >
+                      <Video className="size-4" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** Big clock with seconds. Ticks on its own, so the rest of the column still renders once a minute. */
 function Clock(): React.JSX.Element {
@@ -111,12 +173,6 @@ function Connected({
     !live &&
     next !== undefined &&
     (next.startMs < endOfToday || next.startMs - now <= COUNTDOWN_MAX_MS)
-  const later = timed
-    .filter((m) => m !== featured && m.startMs < endOfToday)
-    .slice(0, MAX_LATER_ROWS)
-  const allDay = state.meetings.filter(
-    (m) => m.allDay && m.startMs < endOfToday && m.endMs > startOfDay(now)
-  )
   return (
     <>
       <div className="kin-label">
@@ -126,36 +182,7 @@ function Connected({
       {featured && (live || showCountdown || featured.startMs < addDays(endOfToday, 1)) ? (
         <Featured meeting={featured} now={now} live={featured === live} />
       ) : null}
-      {later.length > 0 || allDay.length > 0 ? (
-        <div className="kin-cal-later">
-          {allDay.map((m) => (
-            <div key={m.key} className="kin-rem">
-              <span className="kin-rem-when">All day</span>
-              <span className="kin-rem-title" title={m.title}>
-                {m.title}
-              </span>
-            </div>
-          ))}
-          {later.map((m) => (
-            <div key={m.key} className="kin-rem">
-              <span className="kin-rem-when tabular-nums">{formatClock(m.startMs)}</span>
-              <span className="kin-rem-title" title={m.title}>
-                {m.title}
-              </span>
-              {m.joinUrl ? (
-                <button
-                  type="button"
-                  className="kin-rem-more"
-                  aria-label={`Join ${m.title}`}
-                  onClick={() => joinKinMeeting(m.key)}
-                >
-                  <Video className="size-4" />
-                </button>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <MonthAgenda meetings={state.meetings} now={now} />
       {state.error ? <div className="kin-cal-note is-error">{state.error}</div> : null}
     </>
   )
@@ -239,6 +266,17 @@ export function KinCalendarBlock({ now }: { now: number }): React.JSX.Element {
     <section className="kin-block" aria-label="Calendar">
       <div className="kin-rem-head">
         <span className="kin-label">{date}</span>
+        {menu ? (
+          <button
+            type="button"
+            className="kin-rem-more kin-cal-menu"
+            aria-label="Refresh calendar"
+            title="Refresh calendar"
+            onClick={() => kinCalendarAction('refresh')}
+          >
+            <RefreshCw className="size-4" />
+          </button>
+        ) : null}
         {menu ? (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>

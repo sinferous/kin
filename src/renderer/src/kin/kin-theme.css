@@ -159,23 +159,35 @@ button.kin-brand:focus-visible {
 .kin-brand .kin-wordmark {
   font-size: 22px;
 }
+/* Workspaces sit in a recessed pill track, well clear of the logo (user, 2026-12-12). */
 .kin-tabs {
+  position: relative;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  align-self: center;
   gap: 2px;
   min-width: 0;
+  max-width: calc(50% - 75px - 200px); /* stop before the notch in the middle of the bar */
+  margin-left: 30px; /* with the 24px bar gap: 54px from the logo button */
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--background);
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
 }
 .kin-tab {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
+  height: 30px;
   max-width: 200px;
-  padding: 0 12px;
+  padding: 0 13px;
   font-size: 13px;
   color: var(--muted-foreground);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  border-radius: 8px;
+  flex: none;
 }
 .kin-tab:hover {
   color: var(--foreground);
@@ -183,7 +195,27 @@ button.kin-brand:focus-visible {
 .kin-tab.is-active {
   color: var(--foreground);
   font-weight: 600;
-  border-bottom-color: var(--primary);
+}
+/* The active pill slides between workspaces. */
+.kin-tab-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent);
+  transition:
+    transform 150ms ease-out,
+    width 150ms ease-out;
+}
+:root:not(.dark) .kin-tab-pill {
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(20 24 31 / 8%);
+}
+.kin-tab-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 .kin-tab-add {
   padding: 0 10px;
@@ -195,8 +227,9 @@ button.kin-brand:focus-visible {
   border-radius: 50%;
   background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
 }
+/* The active workspace's dot takes its project colour, else the brand blue. */
 .kin-dot.is-on {
-  background: var(--primary);
+  background: var(--kin-ws-color, var(--primary));
 }
 .kin-dot.is-unread {
   background: #d4a300;
@@ -205,34 +238,51 @@ button.kin-brand:focus-visible {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
 }
 .kin-search {
   width: 240px;
   height: 32px;
-  margin-right: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
   border-radius: 8px;
-  background: var(--secondary);
+  background: var(--background);
   color: var(--muted-foreground);
   font-size: 13px;
+}
+.kin-search:hover {
+  color: var(--foreground);
 }
 .kin-search kbd {
   margin-left: auto;
   font-family: inherit;
-  font-size: 11px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 0 5px;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  background: var(--secondary);
+}
+/* Page buttons share the pill-track look of the workspaces. */
+.kin-tools {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--background);
+}
+:root:not(.dark) .kin-tabs,
+:root:not(.dark) .kin-tools,
+:root:not(.dark) .kin-search {
+  background: var(--secondary);
+}
+:root:not(.dark) .kin-search kbd {
   background: var(--card);
 }
 .kin-icon-btn {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 8px;
@@ -243,7 +293,19 @@ button.kin-brand:focus-visible {
   color: var(--foreground);
 }
 .kin-icon-btn.is-active {
-  color: var(--primary);
+  background: var(--accent);
+  color: var(--foreground);
+}
+/* Hover hint: name plus the user's shortcut. */
+.kin-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kin-hint kbd {
+  font-family: inherit;
+  font-size: 12px;
+  opacity: 0.65;
 }
 
 .kin-today {
@@ -796,13 +858,27 @@ button.kin-brand:focus-visible {
 .kin-cal-join {
   flex: none;
 }
-.kin-cal-later {
+.kin-cal-agenda {
   margin-top: 12px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+  max-height: 260px;
+  overflow-y: auto;
 }
-.kin-cal-later .kin-rem-more {
+.kin-cal-agenda .kin-rem-more {
   opacity: 1;
+}
+.kin-cal-day-head {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.kin-cal-day-head:first-child {
+  margin-top: 0;
+}
+.kin-cal-day-date {
+  font-weight: 400;
 }
 .kin-cal-note {
   margin-top: 12px;
@@ -829,18 +905,18 @@ button.kin-brand:focus-visible {
 .kin-usage-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .kin-usage-group,
 .kin-usage-window {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
 .kin-usage-group {
-  gap: 10px;
+  gap: 16px;
 }
 .kin-usage-name {
   color: var(--foreground);
@@ -850,26 +926,31 @@ button.kin-brand:focus-visible {
   color: var(--muted-foreground);
 }
 .kin-usage-bar {
-  width: 28px;
-  height: 4px;
+  width: 44px;
+  height: 5px;
   flex-shrink: 0;
 }
 .kin-usage-track {
   background: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
-.kin-usage-bar > span {
-  background: color-mix(in srgb, var(--foreground) 55%, transparent);
+/* Bar colour carries meaning: green under 50%, amber 50-79%, red from 80%. */
+.kin-usage-bar.is-ok > span {
+  background: #4cc38a;
+}
+.kin-usage-bar.is-mid > span {
+  background: #e3b341;
 }
 .kin-usage-bar.is-high > span {
-  background: #e0a030;
+  background: #ef6b6b;
 }
 .kin-usage-pct {
   color: var(--foreground);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .kin-usage-reset {
   color: var(--muted-foreground);
-  opacity: 0.7;
+  opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
 .kin-usage-sep {
@@ -892,4 +973,185 @@ button.kin-brand:focus-visible {
 }
 .dark .kin-repo-mark {
   box-shadow: inset 0 0 0 0.5px var(--mark-ring-dark);
+}
+
+/* ---------- Kin UI relook (2026-12-12): Today sections, cards, mini player ---------- */
+/* Brighter secondary text in the Today column on dark (user: grey was hard to read). */
+.dark .kin-today {
+  --muted-foreground: #b3bac8;
+}
+/* One header style for every Today section; the label folds the section. */
+.kin-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+.kin-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px 2px 2px;
+  margin-left: -2px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kin-section-toggle:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-section-chevron {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  transition: transform 150ms ease-out;
+}
+.kin-section-chevron.is-folded {
+  transform: rotate(-90deg);
+}
+.kin-section-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.kin-cal-upcoming {
+  margin-top: 16px;
+}
+.kin-cal-upcoming .kin-cal-agenda {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+/* Events as small cards, grouped by day; all-day events get an amber edge. */
+.kin-cal-event {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.kin-cal-event.is-all-day {
+  border-left: 3px solid #e3b341;
+  padding-left: 8px;
+}
+.kin-empty {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+/* Music: compact row with a small turning disc. */
+.kin-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.kin-disc-wrap.is-small {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  flex: none;
+}
+.kin-disc-wrap.is-small .kin-disc-hole {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- Kin UI relook (2026-12-12): sidebar, chat tabs, rail ---------- */
+/* Search lives in the Kin top bar; the sidebar row would repeat it. */
+[data-kin-desk] [data-kin-sidebar-search] {
+  display: none;
+}
+/* Section header icons (bell, filter, add) show on hover or keyboard focus only. */
+[data-kin-desk] [data-kin-section-actions] {
+  transition: opacity 150ms ease-out;
+}
+[data-kin-desk] .group\/sidebar-header:not(:hover):not(:focus-within) [data-kin-section-actions] {
+  opacity: 0;
+}
+/* The active workspace card gets an edge in its project colour. */
+[data-kin-desk] [data-worktree-card-active] {
+  position: relative;
+}
+[data-kin-desk] [data-worktree-card-active]::before {
+  content: '';
+  position: absolute;
+  left: 3px; /* inside the card: the list clips anything outside it */
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--kin-ws-color, var(--primary));
+  pointer-events: none;
+}
+/* Chat tabs read as browser tabs joined to the page, so they never look like the workspace pills. */
+[data-kin-desk] [data-tab-id][data-active='true'] {
+  border-color: var(--border);
+  border-bottom-color: transparent;
+  border-radius: 8px 8px 0 0;
+  background: var(--background);
+}
+/* Collapsed sidebar: a rail of project icons. */
+.kin-rail {
+  width: 56px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  background: var(--worktree-sidebar);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.kin-rail-gap {
+  height: 8px;
+  flex: none;
+}
+.kin-rail-btn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+}
+.kin-rail-btn:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-rail-icon {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--kin-rail-color);
+  background: color-mix(in srgb, var(--kin-rail-color) 16%, transparent);
+}
+.kin-rail-icon:hover {
+  background: color-mix(in srgb, var(--kin-rail-color) 26%, transparent);
+}
+.kin-rail-icon.is-active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--kin-rail-color);
 }

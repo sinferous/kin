@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProviderRateLimits } from '../agent-usage/rate-limits/rate-limit-types'
 import {
   buildKinUsageGroups,
+  kinUsageLevel,
   kinUsageResetTimes,
   kinUsageTitle,
   kinUsageWindowLabel
@@ -126,5 +127,16 @@ describe('kinUsageResetTimes and kinUsageTitle', () => {
     expect(kinUsageTitle(buildKinUsageGroups(p, 'used', NOW)!, 'used')).toBe(
       'Claude 5h: 6% used, resets in 4h 40m\nClaude Week: 62% used'
     )
+  })
+})
+
+describe('kinUsageLevel', () => {
+  it('is green under 50%, amber from 50%, red from 80%', () => {
+    expect(kinUsageLevel(0)).toBe('ok')
+    expect(kinUsageLevel(49)).toBe('ok')
+    expect(kinUsageLevel(50)).toBe('mid')
+    expect(kinUsageLevel(79)).toBe('mid')
+    expect(kinUsageLevel(80)).toBe('high')
+    expect(kinUsageLevel(100)).toBe('high')
   })
 })
