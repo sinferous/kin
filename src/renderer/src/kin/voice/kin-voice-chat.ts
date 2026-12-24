@@ -19,13 +19,17 @@ import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layo
 import type { KinVoiceBlock, KinVoiceChat } from './kin-voice-session'
 
 type ChatTarget = Extract<DictationInsertionTarget, { kind: 'composer' | 'terminal' }>
-export type KinVoiceChatWithTarget = KinVoiceChat & { target: ChatTarget }
+export type KinVoiceChatWithTarget = KinVoiceChat & {
+  target: ChatTarget
+  /** The workspace key of the chat. */
+  workspace?: string | null
+}
 
 /** A draft goes through one editor render before Send reads it. */
 const SETTLE_MS = 80
 const SENT_CHECK_MS = 400
 
-let last: { target: ChatTarget; name: string } | null = null
+let last: { target: ChatTarget; name: string; workspace: string | null } | null = null
 
 function isChat(target: DictationInsertionTarget | null): target is ChatTarget {
   return target?.kind === 'composer' || target?.kind === 'terminal'
@@ -53,9 +57,12 @@ export function kinWorkspaceName(
   return folder?.name || folder?.folderPath.split(/[\\/]/).pop() || ''
 }
 
-function activeWorkspaceName(): string {
+function activeWorkspace(): { name: string; workspace: string | null } {
   const s = useAppStore.getState()
-  return kinWorkspaceName(s, s.activeWorkspaceKey)
+  return {
+    name: kinWorkspaceName(s, s.activeWorkspaceKey),
+    workspace: s.activeWorkspaceKey ?? null
+  }
 }
 
 /** Remembers the chat each time one gets the focus. */
@@ -63,7 +70,7 @@ export function followLastKinChat(): () => void {
   const remember = (): void => {
     const target = readFocusedInsertionTarget()
     if (isChat(target)) {
-      last = { target, name: activeWorkspaceName() }
+      last = { target, ...activeWorkspace() }
     }
   }
   document.addEventListener('focusin', remember)
@@ -88,14 +95,15 @@ export function lastKinChatScope(): string | null {
 export function findKinVoiceChat(): KinVoiceChatWithTarget | null {
   const focused = captureInsertionTarget()
   if (isChat(focused)) {
-    last = { target: focused, name: activeWorkspaceName() }
+    last = { target: focused, ...activeWorkspace() }
   }
   if (!last || !elementOf(last.target).isConnected) {
     last = null
     return null
   }
-  const { target, name } = last
-  return target.kind === 'composer' ? composerChat(target, name) : terminalChat(target, name)
+  const { target, name, workspace } = last
+  const chat = target.kind === 'composer' ? composerChat(target, name) : terminalChat(target, name)
+  return { ...chat, workspace }
 }
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))

@@ -24,12 +24,14 @@ export type KinVoiceBlock =
   /** The agent asked something: keys now would answer it. */
   | 'question'
 
-/** What the review tray makes of the words: it takes commands, not messages. */
+/** What Kin itself makes of the words: a command for the review tray, or a task for the night. */
 export type KinVoiceOrder =
   /** Nothing leaves Kin, so there is no countdown. */
   | { kind: 'now' }
   /** `text` is shown before it goes out; `hold`: it never goes out by itself. */
   | { kind: 'send'; text: string; hold: boolean }
+  /** For a list in Kin, not for a chat: it counts down also when messages wait for Enter. */
+  | { kind: 'save'; text: string }
   /** `keep`: the words go to the clipboard. */
   | { kind: 'no'; why: string; keep: boolean }
 
@@ -181,13 +183,13 @@ export class KinVoiceSession {
       return
     }
     const order = this.chat?.read?.(this.words)
-    if (order && order.kind !== 'send') {
+    if (order?.kind === 'now' || order?.kind === 'no') {
       void this.obey(order)
       return
     }
     this.label = order?.text ?? this.words
-    const hold = order?.hold ?? isHeldVoiceText(this.words)
-    if (!this.deps.autoSend() || hold || this.chat?.block()) {
+    const hold = order?.kind === 'send' ? order.hold : isHeldVoiceText(this.words)
+    if (order?.kind !== 'save' && (!this.deps.autoSend() || hold || this.chat?.block())) {
       void this.land(false)
       return
     }
@@ -197,7 +199,7 @@ export class KinVoiceSession {
   }
 
   /** A command that sends nothing, or words that are no command. */
-  private async obey(order: Exclude<KinVoiceOrder, { kind: 'send' }>): Promise<void> {
+  private async obey(order: Extract<KinVoiceOrder, { kind: 'now' | 'no' }>): Promise<void> {
     this.step = 'landing'
     if (order.kind === 'now') {
       await this.chat?.send().catch(() => false)

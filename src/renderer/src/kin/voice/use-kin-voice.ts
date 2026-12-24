@@ -8,6 +8,7 @@ import { createWordFilterLookup } from '../../../../shared/speech/dictation/dict
 import { dispatchDictationControl } from '@/components/dictation/dictation-control-events'
 import { isDictationUnderway } from '@/components/dictation/dictation-session-machine'
 import { checkSpeechModelUpdate } from '@/components/dictation/speech-model-update-check'
+import { withKinNightVoice } from '../night/kin-night-voice'
 import { findKinReviewVoice } from '../review/kin-review-voice-chat'
 import { findKinVoiceChat, followLastKinChat, type KinVoiceChatWithTarget } from './kin-voice-chat'
 import { KinVoiceSession } from './kin-voice-session'
@@ -30,8 +31,9 @@ async function prepare(): Promise<KinVoiceChatWithTarget | string> {
   if (!voice?.enabled || !voice.sttModel) {
     return 'Turn on voice in Kin settings first'
   }
-  // While the review tray is on the screen, the words are commands for it.
-  const chat = findKinReviewVoice() ?? findKinVoiceChat()
+  // While the review tray is on the screen, the words are commands for it. "Tonight, …" is always
+  // a task for the night.
+  const chat = withKinNightVoice(findKinReviewVoice() ?? findKinVoiceChat())
   if (!chat) {
     return 'Open a chat in Kin first'
   }

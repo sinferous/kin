@@ -210,6 +210,18 @@ describe('KinVoiceSession', () => {
       expect(t.chat.send).toHaveBeenCalledOnce()
     })
 
+    it('counts down for a list in Kin, also when messages wait for Enter', async () => {
+      const t = setup({ autoSend: false, block: 'draft' })
+      const order: KinVoiceOrder = { kind: 'save', text: 'Site: Sort the photos' }
+      t.deps.prepare.mockResolvedValue({ ...t.chat, block: () => null, read: () => order })
+      await t.speak('Tonight, sort the photos')
+      expect(t.shown.at(-1)).toMatchObject({ phase: 'countdown', text: 'Site: Sort the photos' })
+      expect(t.chat.send).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(COUNTDOWN_MS)
+      expect(t.chat.send).toHaveBeenCalledOnce()
+      expect(t.shown.at(-1)).toMatchObject({ phase: 'sent', text: 'Site: Sort the photos' })
+    })
+
     it('shows the command that it understood, then sends it', async () => {
       const t = tray({ kind: 'send', text: 'Approve cover.png', hold: false })
       await t.speak('Approve.')
