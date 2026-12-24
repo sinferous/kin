@@ -29,6 +29,8 @@ import { KIN_REVIEW_CHANNELS } from '../../shared/kin/kin-review'
 import { listKinReviewChecks } from './review/kin-review-service'
 import { KIN_NIGHT_CHANNELS } from '../../shared/kin/kin-night-queue'
 import { kinNightRam, loadKinNight, saveKinNight } from './night/kin-night-service'
+import { KIN_AWAY_CHANNELS } from '../../shared/kin/kin-away'
+import { closeKinAway, loadKinAway, startKinAway } from './away/kin-away-service'
 import { startKinNotch } from './notch/kin-notch-service'
 import { KIN_PIPER_CHANNELS } from '../../shared/kin/kin-piper-types'
 import { getKinPiperState, installKinPiperVoice, sayWithKinPiper } from './voice/kin-piper-service'
@@ -67,6 +69,8 @@ export function registerKinHandlers(): void {
   ipcMain.handle(KIN_NIGHT_CHANNELS.load, () => loadKinNight())
   ipcMain.handle(KIN_NIGHT_CHANNELS.save, (_event, night: unknown) => saveKinNight(night))
   ipcMain.handle(KIN_NIGHT_CHANNELS.ram, () => kinNightRam())
+  ipcMain.handle(KIN_AWAY_CHANNELS.load, (event) => loadKinAway(event.sender))
+  ipcMain.handle(KIN_AWAY_CHANNELS.close, () => closeKinAway())
   ipcMain.handle(KIN_VOICE_CHANNELS.settings, () => getKinVoiceStatus())
   ipcMain.handle(KIN_VOICE_CHANNELS.change, (_event, change: unknown) => changeKinVoice(change))
   ipcMain.handle(KIN_VOICE_CHANNELS.pickFolder, () => pickKinVoiceFolder())
@@ -78,6 +82,7 @@ export function registerKinHandlers(): void {
   void app.whenReady().then(() => {
     startKinReminders()
     startKinCalendar()
+    startKinAway()
     startKinNotch()
     startKinVoice()
   })

@@ -40,6 +40,7 @@ import { useKinInboxWatch } from '../inbox/use-kin-inbox'
 import { useKinReviewStore } from '../review/kin-review-store'
 import { useKinReviewWatch } from '../review/use-kin-review'
 import { useKinNightWatch } from '../night/use-kin-night'
+import { useKinAwayStore, useKinAwayWatch } from '../morning/kin-away-store'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -112,6 +113,8 @@ export function KinTopBar(): React.JSX.Element {
   useKinInboxWatch()
   useKinReviewWatch()
   useKinNightWatch()
+  useKinAwayWatch()
+  const newCard = useKinAwayStore((s) => s.away !== null)
   const inboxOpen = useKinInboxStore((s) => s.open)
   const questions = useKinInboxStore((s) => s.rows.length)
   const reviews = useKinReviewStore((s) => s.items.length)
@@ -274,6 +277,8 @@ export function KinTopBar(): React.JSX.Element {
                 <span className="kin-badge tabular-nums" aria-label={`${lateCount} late`}>
                   {lateCount}
                 </span>
+              ) : newCard && !todayOpen ? (
+                <span className="kin-badge is-dot" aria-label="New card for you" />
               ) : null}
             </IconButton>
             <IconButton

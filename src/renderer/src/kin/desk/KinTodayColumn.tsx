@@ -1,9 +1,10 @@
-// Kin Desk: the Today column. Calendar on top (feature c1: next-meeting countdown, else the clock),
-// reminders (feature b), then now playing.
+// Kin Desk: the Today column. The morning card after a long absence, calendar (feature c1:
+// next-meeting countdown, else the clock), reminders (feature b), then now playing.
 import { useEffect, useState } from 'react'
 import { KinNowPlaying } from '../media/KinNowPlaying'
 import { KinReminders } from '../reminders/KinReminders'
 import { KinCalendarBlock } from '../calendar/KinCalendarBlock'
+import { KinMorningCard } from '../morning/KinMorningCard'
 import { useKinDeskStore } from './kin-desk-store'
 
 function useMinuteClock(): Date {
@@ -35,7 +36,8 @@ export function KinTodayColumn(): React.JSX.Element | null {
     return null
   }
   return (
-    <aside className="kin-today" aria-label="Today">
+    <aside className="kin-today scrollbar-sleek" aria-label="Today" data-orca-scrollbars="sleek">
+      <KinMorningCard now={now.getTime()} />
       <KinCalendarBlock now={now.getTime()} />
       <KinReminders now={now.getTime()} />
       <KinNowPlaying />

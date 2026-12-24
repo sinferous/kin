@@ -644,6 +644,14 @@ button.kin-brand:focus-visible {
   line-height: 15px;
   font-weight: 600;
 }
+.kin-badge.is-dot {
+  top: 5px;
+  right: 5px;
+  min-width: 8px;
+  height: 8px;
+  padding: 0;
+  background: var(--primary);
+}
 .kin-rem-head {
   display: flex;
   align-items: center;

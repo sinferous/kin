@@ -38,6 +38,7 @@ import {
   type KinNight,
   type KinNightRam
 } from '../../../shared/kin/kin-night-queue'
+import { KIN_AWAY_CHANNELS, type KinAway } from '../../../shared/kin/kin-away'
 import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
@@ -128,6 +129,15 @@ export const kinApi = {
     load: (): Promise<KinNight> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.load),
     save: (night: KinNight): Promise<void> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.save, night),
     ram: (): Promise<KinNightRam | null> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.ram)
+  },
+  away: {
+    load: (): Promise<KinAway | null> => ipcRenderer.invoke(KIN_AWAY_CHANNELS.load),
+    close: (): Promise<void> => ipcRenderer.invoke(KIN_AWAY_CHANNELS.close),
+    onUpdate: (listener: (away: KinAway | null) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, away: KinAway | null): void => listener(away)
+      ipcRenderer.on(KIN_AWAY_CHANNELS.update, handler)
+      return () => ipcRenderer.removeListener(KIN_AWAY_CHANNELS.update, handler)
+    }
   },
   tv: {
     watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),

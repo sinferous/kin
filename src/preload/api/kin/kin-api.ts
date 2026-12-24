@@ -12,6 +12,7 @@ import type {
 import type { KinPiperSound, KinPiperState } from '../../../shared/kin/kin-piper-types'
 import type { KinReviewCheck } from '../../../shared/kin/kin-review'
 import type { KinNight, KinNightRam } from '../../../shared/kin/kin-night-queue'
+import type { KinAway } from '../../../shared/kin/kin-away'
 import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
@@ -72,6 +73,13 @@ export type KinApi = {
     save: (night: KinNight) => Promise<void>
     /** Null when the free memory says nothing on this device. */
     ram: () => Promise<KinNightRam | null>
+  }
+  away: {
+    /** The long absence that the morning card is about; null when there is no card. */
+    load: () => Promise<KinAway | null>
+    /** The user put the card away. */
+    close: () => Promise<void>
+    onUpdate: (listener: (away: KinAway | null) => void) => () => void
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

@@ -48,6 +48,13 @@ export function kinChatNameOf(state: AppState, key: string): string | null {
     : null
 }
 
+/** The user stopped it, or it was only cleared. */
+export function isKinChatQuiet(entry: AgentStatusEntry): boolean {
+  return Boolean(
+    entry.interrupted || entry.sessionBoundary || entry.mainAgent?.outcome === 'cancellation'
+  )
+}
+
 function chatOf(state: AppState, key: string, entry: AgentStatusEntry): KinInboxChat {
   const turn = turnOf(key, entry)
   if (entry.state === 'done' && !answers.has(turn)) {
@@ -63,7 +70,7 @@ function chatOf(state: AppState, key: string, entry: AgentStatusEntry): KinInbox
     prompt: entry.interactivePrompt,
     tool: entry.toolName,
     old: entry.restoredUnconfirmed,
-    quiet: entry.interrupted || entry.sessionBoundary || entry.mainAgent?.outcome === 'cancellation'
+    quiet: isKinChatQuiet(entry)
   }
 }
 
