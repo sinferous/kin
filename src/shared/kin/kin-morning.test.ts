@@ -202,7 +202,7 @@ describe('kinDayLine', () => {
       kinTask(null)
     ]
     expect(kinDayLine({ now: NOW, meetings: [], reminders: [due(7)], tasks })).toBe(
-      '2 tasks, 2 late'
+      '2 tasks today, 2 late'
     )
   })
 })

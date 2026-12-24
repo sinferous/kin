@@ -7,6 +7,10 @@
   display: flex;
   flex-direction: column;
 }
+.dark .kin-night {
+  --kin-night-done: #4cc38a;
+  --kin-night-stuck: #f0925c;
+}
 .kin-night-head {
   min-height: 104px;
   display: flex;
@@ -220,7 +224,7 @@ ul + .kin-night-heading {
   color: var(--foreground);
 }
 .kin-night-row:not(.is-queued) .kin-night-mark {
-  color: #fff;
+  color: var(--card);
 }
 .kin-night-row.is-running .kin-night-mark {
   background: var(--primary);
@@ -234,6 +238,7 @@ ul + .kin-night-heading {
 }
 .kin-night-row.is-failed .kin-night-mark {
   background: var(--destructive);
+  color: var(--destructive-foreground);
 }
 .kin-night-text {
   display: -webkit-box;

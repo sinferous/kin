@@ -27,6 +27,8 @@ import {
 } from './floating-terminal-trigger-position'
 import { useFloatingTerminalTriggerKeepClearRects } from './floating-terminal-trigger-keep-clear'
 import { useTranslate } from '@/i18n/use-translate'
+import { besideKinToday } from '@/kin/desk/kin-today-width'
+import { useKinDeskStore } from '@/kin/desk/kin-desk-store'
 
 const FLOATING_TERMINAL_TRIGGER_DRAG_THRESHOLD = 4
 
@@ -90,7 +92,11 @@ export function FloatingTerminalToggleButton({
   const keepClear = useFloatingTerminalTriggerKeepClearRects()
   const [dragging, setDragging] = useState(false)
   // A drag follows the pointer; once dropped, the button shows, and saves, clear of the comment box.
-  const shown = dragging ? position : keepFloatingTerminalTriggerClear(position, keepClear)
+  // Kin: it stays beside the Today column, not on it.
+  const kinTodayOpen = useKinDeskStore((s) => s.todayOpen)
+  const shown = dragging
+    ? position
+    : besideKinToday(keepFloatingTerminalTriggerClear(position, keepClear), kinTodayOpen)
   const dragRef = useRef<{
     pointerId: number
     startX: number

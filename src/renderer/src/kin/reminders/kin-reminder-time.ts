@@ -77,3 +77,11 @@ export function quickTimes(now: number): QuickTime[] {
   times.push({ label: 'Tomorrow 9 AM', at: tomorrowMorning })
   return times
 }
+
+/** Inside a sentence: "today, 3:12 PM", but "Dec 12, 3:12 PM". */
+export function formatDayInText(at: number, now: number): string {
+  const day = formatDay(at, now).replace(/^(?:Today|Yesterday|Tomorrow)$/, (word) =>
+    word.toLowerCase()
+  )
+  return `${day}, ${formatClock(at)}`
+}

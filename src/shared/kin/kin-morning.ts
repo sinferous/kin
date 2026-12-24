@@ -144,7 +144,7 @@ export function kinDayLine({ now, meetings, reminders, tasks }: KinDay): string 
     count(today.length - timed.length, 'all-day event'),
     count(deadlines, 'deadline'),
     count(due.length - deadlines, 'reminder'),
-    count(tasksToday, 'task'),
+    tasksToday > 0 ? `${count(tasksToday, 'task')} today` : '',
     late > 0 ? `${late} late` : ''
   ].filter(Boolean)
   if (parts.length > 0) {

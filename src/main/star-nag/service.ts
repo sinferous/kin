@@ -55,6 +55,10 @@ export class StarNagService {
   }
 
   start(): void {
+    // Kin: a personal build asks for no star. This is upstream's own "already answered".
+    if (!this.store.getUI().starNagCompleted) {
+      this.markCompleted()
+    }
     ensureStarNagBaseline(this.store, this.stats)
     this.disposeStatsListener = this.stats.onAgentStarted((total) => {
       this.handleAgentSpawned(total)

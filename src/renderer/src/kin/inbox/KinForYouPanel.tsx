@@ -1,6 +1,6 @@
 // Kin inbox: the panel "For you". Everything that waits for the user, in one place.
 import '../kin-inbox.css'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useKinNow } from '../use-kin-now'
@@ -36,6 +36,14 @@ function OpenPanel(): React.JSX.Element {
       }
     }
   }, [])
+  const wide = tab === 'review' && reviews.length > 0
+  // Pop-up cards go beside the panel (kin-inbox.css).
+  useLayoutEffect(() => {
+    document.body.dataset.kinPanel = wide ? 'wide' : 'list'
+    return () => {
+      delete document.body.dataset.kinPanel
+    }
+  }, [wide])
   // A button that leaves with its row takes the focus with it. Without this, Esc does nothing then.
   useEffect(() => {
     if (document.activeElement === document.body) {
@@ -50,7 +58,7 @@ function OpenPanel(): React.JSX.Element {
   return (
     <aside
       ref={panelRef}
-      className={cn('kin-inbox', tab === 'review' && reviews.length > 0 && 'is-review')}
+      className={cn('kin-inbox', wide && 'is-review')}
       aria-label="For you"
       data-orca-scrollbars="sleek"
       tabIndex={-1}

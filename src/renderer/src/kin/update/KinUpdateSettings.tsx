@@ -4,7 +4,8 @@ import { SettingsRow } from '@/components/settings/form-controls/SettingsFormCon
 import { Button } from '@/components/ui/button'
 import type { KinUpdateFolderChoice } from '../../../../shared/kin/kin-update-types'
 import { useKinNow } from '../use-kin-now'
-import { kinBuildTime, kinFolderNote } from './kin-update-words'
+import { formatDayInText } from '../reminders/kin-reminder-time'
+import { kinFolderNote } from './kin-update-words'
 import { KinUpdatePopover } from './KinUpdatePanel'
 import { useKinUpdate } from './use-kin-update'
 
@@ -28,7 +29,7 @@ export function KinUpdateSettings(): React.JSX.Element | null {
       </SettingsGroup>
     )
   }
-  const built = `Built ${kinBuildTime(own.builtAt, now)}, from ${own.commit}.`
+  const built = `Built ${formatDayInText(own.builtAt, now)}, from ${own.commit}.`
   if (!state.supported) {
     return (
       <SettingsGroup title="Kin updates">
@@ -53,6 +54,8 @@ export function KinUpdateSettings(): React.JSX.Element | null {
       />
       <SettingsRow
         label="Folder with new builds"
+        // A long path gets its own line in a narrow window; the buttons go below it.
+        className="[&>div:first-child]:basis-64"
         description={
           <>
             {folder ? <span className="block break-all">{folder}</span> : null}

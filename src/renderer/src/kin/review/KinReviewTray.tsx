@@ -177,7 +177,7 @@ function KinReviewVerdict(props: {
       ) : null}
       {others.length > 0 ? (
         <div className="kin-review-others">
-          <span>Problems in</span>
+          <span>More problems in</span>
           {others.map((f) => (
             <button key={f} type="button" onClick={() => showFile(f)}>
               {kinFileName(f)}

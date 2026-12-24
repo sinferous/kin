@@ -119,7 +119,9 @@ test('Morning card: a quiet night', async () => {
   try {
     const card = cardOf(page)
     await expect(card.getByText('Nothing waits for you.')).toBeVisible({ timeout: 30_000 })
-    await expect(card.locator('.kin-morning-since')).toHaveText(/^Since \d{1,2}:\d{2} (AM|PM)$/)
+    await expect(card.locator('.kin-morning-since')).toHaveText(
+      /^Since yesterday, \d{1,2}:\d{2} (AM|PM)$/
+    )
     await expect(card.locator('.kin-morning-day')).toHaveText('Nothing due')
   } finally {
     await session.dispose(app)

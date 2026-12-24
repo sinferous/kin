@@ -32,6 +32,7 @@
 
 .kin-update-pop {
   width: 360px;
+  background: var(--card);
 }
 .kin-update {
   display: flex;

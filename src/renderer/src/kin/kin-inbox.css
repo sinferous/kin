@@ -4,7 +4,8 @@
 }
 .kin-inbox {
   position: absolute;
-  z-index: 40;
+  /* Above the floating terminal (45) and its round button (46). */
+  z-index: 47;
   inset: 0 0 0 auto;
   width: min(560px, 100%);
   display: flex;
@@ -14,6 +15,17 @@
   box-shadow: -10px 0 30px rgb(0 0 0 / 0.08);
   outline: none;
   animation: kin-inbox-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Pop-up cards go beside the open panel: on it they cover its buttons. In a narrow window they
+   stay at the left edge. The panel sets the attribute: body:has() would restyle the whole app. */
+body[data-kin-panel] {
+  --kin-cards-right: clamp(1rem, 560px + 1rem, 100vw - 27rem);
+}
+body[data-kin-panel='wide'] {
+  --kin-cards-right: clamp(1rem, 1120px + 1rem, 100vw - 27rem);
+}
+body[data-kin-panel] :is([data-sonner-toaster][data-x-position='right'], .notification-card-stack) {
+  right: var(--kin-cards-right) !important;
 }
 @keyframes kin-inbox-in {
   from {
@@ -89,7 +101,7 @@
   background: var(--secondary);
 }
 .kin-inbox-row.is-go {
-  --kin-kind: #1c8a5a;
+  --kin-kind: #1a8055;
 }
 .kin-inbox-row.is-code {
   --kin-kind: #c2410c;

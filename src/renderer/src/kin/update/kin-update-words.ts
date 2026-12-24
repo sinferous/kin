@@ -2,17 +2,8 @@
 import type { AppState } from '@/store/types'
 import type { KinBuildChange, KinUpdateState } from '../../../../shared/kin/kin-update-types'
 import { kinChatNameOf } from '../inbox/use-kin-inbox'
-import { formatClock, formatDay } from '../reminders/kin-reminder-time'
 
 const MOST_CHANGES = 8
-
-/** Inside a sentence: "today, 3:12 PM", but "Dec 12, 3:12 PM". */
-export function kinBuildTime(at: number, now: number): string {
-  const day = formatDay(at, now).replace(/^(?:Today|Yesterday|Tomorrow)$/, (word) =>
-    word.toLowerCase()
-  )
-  return `${day}, ${formatClock(at)}`
-}
 
 export type KinChangeGroup = { title: string; texts: string[] }
 

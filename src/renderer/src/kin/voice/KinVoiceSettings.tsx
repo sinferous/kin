@@ -190,7 +190,7 @@ export function KinVoiceSettings(): React.JSX.Element | null {
       <SettingsGroup title="Kin talks back">
         <SettingsSwitchRow
           label="Speak"
-          description="Kin says when a chat is finished, waits for you or stopped with an error. It is quiet while you talk and during your meetings."
+          description="Kin tells you when a chat has finished, waits for you or has stopped with an error. It is quiet while you talk and during your meetings."
           checked={!settings.muted}
           onChange={() => change({ muted: !settings.muted })}
         />

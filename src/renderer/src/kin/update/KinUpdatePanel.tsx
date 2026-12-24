@@ -10,8 +10,8 @@ import type { KinUpdateState } from '../../../../shared/kin/kin-update-types'
 import { isKinNightActive } from '../../../../shared/kin/kin-night-queue'
 import { useKinNightStore } from '../night/kin-night-store'
 import { useKinNow } from '../use-kin-now'
+import { formatDayInText } from '../reminders/kin-reminder-time'
 import {
-  kinBuildTime,
   kinChangeGroups,
   kinUpdateStatus,
   workingKinChats,
@@ -97,7 +97,7 @@ function Panel(props: {
         </h2>
         {next && own ? (
           <p>
-            Built {kinBuildTime(next.builtAt, now)}. Yours: {kinBuildTime(own.builtAt, now)}.
+            Built {formatDayInText(next.builtAt, now)}. Yours: {formatDayInText(own.builtAt, now)}.
           </p>
         ) : null}
       </div>

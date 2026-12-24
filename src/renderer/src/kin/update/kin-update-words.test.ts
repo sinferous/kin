@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AppState } from '@/store/types'
 import type { KinUpdateState } from '../../../../shared/kin/kin-update-types'
+import { formatDayInText } from '../reminders/kin-reminder-time'
 import {
-  kinBuildTime,
   kinChangeGroups,
   kinFolderNote,
   kinUpdateStatus,
@@ -25,10 +25,10 @@ const state = (part: Partial<KinUpdateState> = {}): KinUpdateState => ({
 
 describe('the words of the update panel', () => {
   it('says when a build was made', () => {
-    expect(kinBuildTime(NOW, NOW)).toMatch(/^today, 3:00\sPM$/)
-    expect(kinBuildTime(NOW - 86_400_000, NOW)).toMatch(/^yesterday, /)
-    expect(kinBuildTime(NOW - 12 * 86_400_000, NOW)).toMatch(/12/)
-    expect(kinBuildTime(NOW - 12 * 86_400_000, NOW)).toMatch(/Dec/)
+    expect(formatDayInText(NOW, NOW)).toMatch(/^today, 3:00\sPM$/)
+    expect(formatDayInText(NOW - 86_400_000, NOW)).toMatch(/^yesterday, /)
+    expect(formatDayInText(NOW - 12 * 86_400_000, NOW)).toMatch(/12/)
+    expect(formatDayInText(NOW - 12 * 86_400_000, NOW)).toMatch(/Dec/)
   })
 
   it('puts new things before repairs, and shows no more than eight', () => {

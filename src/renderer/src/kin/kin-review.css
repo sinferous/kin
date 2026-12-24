@@ -148,7 +148,7 @@
 .kin-review-verdict > p {
   font-size: 14px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--kin-kind) 78%, var(--foreground));
+  color: color-mix(in srgb, var(--kin-kind) 70%, var(--foreground));
 }
 .kin-review-verdict ol {
   margin-top: 8px;

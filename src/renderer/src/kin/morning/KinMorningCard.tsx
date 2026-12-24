@@ -5,11 +5,11 @@ import { CalendarDays, Check, CircleHelp, TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { isKinNightActive } from '../../../../shared/kin/kin-night-queue'
 import { kinDayLine, kinGreeting, type KinMorningRow } from '../../../../shared/kin/kin-morning'
-import { formatKinClock } from '../../../../shared/kin/kin-time'
 import { useKinCalendar } from '../calendar/use-kin-calendar'
 import { openKinChat } from '../inbox/kin-chat-send'
 import { useKinInboxStore } from '../inbox/kin-inbox-store'
 import { useKinNightStore } from '../night/kin-night-store'
+import { formatDayInText } from '../reminders/kin-reminder-time'
 import { useKinReminders } from '../reminders/use-kin-reminders'
 import { useKinTasks } from '../tasks/use-kin-tasks'
 import { closeKinMorning } from './kin-away-store'
@@ -78,7 +78,7 @@ export function KinMorningCard({ now }: { now: number }): React.JSX.Element | nu
         </button>
       </div>
       <p className="kin-morning-since">
-        Since {formatKinClock(away.from)}
+        Since {formatDayInText(away.from, away.to).replace('today, ', '')}
         {works ? '. The night queue still works.' : ''}
       </p>
       {rows.length > 0 ? (

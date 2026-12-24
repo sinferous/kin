@@ -639,7 +639,7 @@ button.kin-brand:focus-visible {
   padding: 0 4px;
   border-radius: 8px;
   background: var(--destructive);
-  color: #fff;
+  color: var(--destructive-foreground);
   font-size: 10px;
   line-height: 15px;
   font-weight: 600;
