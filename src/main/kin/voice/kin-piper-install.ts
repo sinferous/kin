@@ -8,19 +8,34 @@ import { promisify } from 'node:util'
 
 export type KinPiperFile = { url: string; bytes: number; sha256: string }
 
-/** Version 1.13.8: later engines have no Piper support. */
-export const KIN_PIPER_FILES: readonly KinPiperFile[] = [
-  {
+/** Version 1.13.8: later engines have no Piper support. The key is the platform and the processor. */
+const ENGINES: Record<string, KinPiperFile> = {
+  'win32-x64': {
     url: 'https://registry.npmjs.org/sherpa-onnx-win-x64/-/sherpa-onnx-win-x64-1.13.8.tgz',
     bytes: 8_894_875,
     sha256: 'fe522f02a5c113c2567a43982107ef41ae517f9a431931e90731e7e4d4341073'
   },
-  {
-    url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-hfc_female-medium.tar.bz2',
-    bytes: 67_228_166,
-    sha256: '3fffdceb0c65bd9415a085d09c3cb88cc82f9d74a6ca453f8ce7fc5eaee81ff8'
+  'darwin-arm64': {
+    url: 'https://registry.npmjs.org/sherpa-onnx-darwin-arm64/-/sherpa-onnx-darwin-arm64-1.13.8.tgz',
+    bytes: 10_047_754,
+    sha256: 'e1abc1d9676478996574de922e55714d80b4500b860bc4e7349aa01cd0ea4929'
   }
-]
+}
+
+const VOICE_FILE: KinPiperFile = {
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-hfc_female-medium.tar.bz2',
+  bytes: 67_228_166,
+  sha256: '3fffdceb0c65bd9415a085d09c3cb88cc82f9d74a6ca453f8ce7fc5eaee81ff8'
+}
+
+/** The engine and the voice for this computer. Empty when there is no engine for it. */
+export function kinPiperFiles(
+  platform: string = process.platform,
+  arch: string = process.arch
+): readonly KinPiperFile[] {
+  const engine = ENGINES[`${platform}-${arch}`]
+  return engine ? [engine, VOICE_FILE] : []
+}
 
 const VOICE = 'vits-piper-en_US-hfc_female-medium'
 const NO_DATA_MS = 30_000
@@ -91,9 +106,12 @@ export async function downloadKinPiperFile(
   }
 }
 
-/** Windows has its own tar, which also opens bz2; a different tar in PATH may not. */
+/** The tar of the system also opens bz2; a different tar in PATH may not. */
 async function unpack(archive: string, folder: string): Promise<void> {
-  const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+  const tar =
+    process.platform === 'win32'
+      ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      : '/usr/bin/tar'
   await promisify(execFile)(tar, ['-xf', archive, '-C', folder], {
     windowsHide: true,
     timeout: 120_000
@@ -110,9 +128,10 @@ export async function installKinPiper(
   await rm(staging, { recursive: true, force: true })
   await mkdir(staging, { recursive: true })
   try {
-    const total = KIN_PIPER_FILES.reduce((sum, file) => sum + file.bytes, 0)
+    const files = kinPiperFiles()
+    const total = files.reduce((sum, file) => sum + file.bytes, 0)
     let received = 0
-    for (const file of KIN_PIPER_FILES) {
+    for (const file of files) {
       const archive = path.join(staging, 'download')
       await downloadKinPiperFile(file, archive, get, (count) => {
         received += count

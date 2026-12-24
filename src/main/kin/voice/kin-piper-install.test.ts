@@ -3,7 +3,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { downloadKinPiperFile, installKinPiper, isKinPiperInstalled } from './kin-piper-install'
+import {
+  downloadKinPiperFile,
+  installKinPiper,
+  isKinPiperInstalled,
+  kinPiperFiles
+} from './kin-piper-install'
 
 const body = 'the voice'
 const file = {
@@ -40,6 +45,12 @@ describe('downloadKinPiperFile', () => {
       downloadKinPiperFile(file, path.join(folder, 'file'), get, () => {})
     ).rejects.toThrow()
   })
+})
+
+it('has an engine for Windows and for Apple Silicon only', () => {
+  expect(kinPiperFiles('win32', 'x64')[0].url).toContain('win-x64')
+  expect(kinPiperFiles('darwin', 'arm64')[0].url).toContain('darwin-arm64')
+  expect(kinPiperFiles('darwin', 'x64')).toEqual([])
 })
 
 describe('installKinPiper', () => {

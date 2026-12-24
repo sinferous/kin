@@ -1,5 +1,6 @@
 // Kin voice: the "Talk to Kin" and "Kin talks back" parts of Settings, Voice.
 import { useEffect, useId, useState } from 'react'
+import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -104,11 +105,11 @@ function piperNote(piper: KinPiperState | null): string | undefined {
   if (piper?.step === 'missing') {
     return (
       piper.error ??
-      `Piper sounds more natural and runs on this PC. Until you download it (${piper.megabytes} MB), Kin uses a Windows voice.`
+      `Piper sounds more natural and runs on this ${isMac ? 'Mac' : 'PC'}. Until you download it (${piper.megabytes} MB), Kin uses a ${isMac ? 'Mac' : 'Windows'} voice.`
     )
   }
   return piper?.step === 'downloading'
-    ? 'Kin uses a Windows voice until Piper is ready.'
+    ? `Kin uses a ${isMac ? 'Mac' : 'Windows'} voice until Piper is ready.`
     : undefined
 }
 

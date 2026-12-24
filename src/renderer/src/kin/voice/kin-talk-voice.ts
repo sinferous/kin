@@ -1,4 +1,4 @@
-// Kin talk: the voice. Piper or Windows makes the sound on this PC; no text leaves it.
+// Kin talk: the voice. Piper or the system makes the sound on this computer; no text leaves it.
 import { KIN_PIPER_VOICE, type KinPiperSound } from '../../../../shared/kin/kin-piper-types'
 
 /** Voices that this PC has itself. An online voice would send the words away. */
@@ -23,7 +23,7 @@ let playing: AudioBufferSourceNode | null = null
 /** Goes up with each hush, so a sentence that is still being made is not played after it. */
 let hushes = 0
 
-function sayWithWindows(sentence: string, voiceName: string): Promise<void> {
+function sayWithSystem(sentence: string, voiceName: string): Promise<void> {
   const voice = pickVoice(voiceName)
   if (!voice) {
     return Promise.resolve()
@@ -88,7 +88,7 @@ export async function sayWithKinVoice(sentence: string, voiceName: string): Prom
       return play(made)
     }
   }
-  return sayWithWindows(sentence, voiceName)
+  return sayWithSystem(sentence, voiceName)
 }
 
 export function hushKinVoice(): void {

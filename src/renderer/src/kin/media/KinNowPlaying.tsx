@@ -144,7 +144,7 @@ function KinSessionPlaying(): React.JSX.Element {
         {head}
         <div className="kin-empty mb-3">
           {media.kind === 'unsupported'
-            ? 'Media controls work on Windows only.'
+            ? 'Kin Notch shows what is playing on this computer.'
             : 'Nothing playing.'}
         </div>
         <KinPlayerAddress />

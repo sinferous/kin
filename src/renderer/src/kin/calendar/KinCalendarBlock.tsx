@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { Button } from '@/components/ui/button'
 import { addDays, formatClock, formatDay, startOfDay } from '../reminders/kin-reminder-time'
 import { KinAgenda } from './KinAgenda'
@@ -144,7 +145,8 @@ function NotConnected({
     case 'unsupported':
       body = (
         <div className="kin-cal-note">
-          Windows encryption is not available, so Kin can’t keep a calendar sign-in.
+          {isMac ? 'The Mac keychain' : 'Windows encryption'} is not available, so Kin can’t keep a
+          calendar sign-in.
         </div>
       )
       break

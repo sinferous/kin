@@ -35,7 +35,7 @@ export function KinUpdateSettings(): React.JSX.Element | null {
       <SettingsGroup title="Kin updates">
         <SettingsRow
           label="This Kin"
-          description={`${built} Install new builds by hand here.`}
+          description={`${built} To update, run the install line from the Kin page on GitHub again.`}
           control={null}
         />
       </SettingsGroup>

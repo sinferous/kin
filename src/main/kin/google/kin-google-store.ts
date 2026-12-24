@@ -55,7 +55,9 @@ export function loadGoogleSecrets(): KinGoogleSecrets | null {
 
 export function saveGoogleSecrets(secrets: KinGoogleSecrets): void {
   if (!canEncrypt()) {
-    throw new Error('Windows encryption is not available, so Kin will not save the sign-in.')
+    throw new Error(
+      'The encryption of the system is not available, so Kin will not save the sign-in.'
+    )
   }
   const file = secretsPath()
   mkdirSync(path.dirname(file), { recursive: true })

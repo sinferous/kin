@@ -15,7 +15,7 @@ import {
 import {
   installKinPiper,
   isKinPiperInstalled,
-  KIN_PIPER_FILES,
+  kinPiperFiles,
   kinPiperPaths
 } from './kin-piper-install'
 
@@ -23,7 +23,7 @@ import {
 const SILENCE_MS = 60_000
 const SENTENCE_MS = 15_000
 const MAX_TEXT = 2000
-const MEGABYTES = Math.round(KIN_PIPER_FILES.reduce((sum, file) => sum + file.bytes, 0) / 1e6)
+const MEGABYTES = Math.round(kinPiperFiles().reduce((sum, file) => sum + file.bytes, 0) / 1e6)
 
 let child: UtilityProcess | null = null
 let silence: NodeJS.Timeout | null = null
@@ -32,7 +32,7 @@ let failure: string | undefined
 let nextId = 1
 const waiting = new Map<number, (sound: KinPiperSound | null) => void>()
 
-const supported = (): boolean => process.platform === 'win32' && process.arch === 'x64'
+const supported = (): boolean => kinPiperFiles().length > 0
 
 function folder(): string {
   return path.join(app.getPath('userData'), 'kin', 'piper')
@@ -117,7 +117,7 @@ export async function installKinPiperVoice(): Promise<KinPiperState> {
   return getKinPiperState()
 }
 
-/** Null when Piper cannot say it; the page then uses a Windows voice. */
+/** Null when Piper cannot say it; the page then uses a voice of the system. */
 export async function sayWithKinPiper(
   event: IpcMainInvokeEvent,
   text: unknown
