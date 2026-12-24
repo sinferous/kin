@@ -108,6 +108,11 @@ export async function kinGoogleToken(renew: boolean): Promise<string> {
   return renewing
 }
 
+/** The number of the user's Google project. A client id starts with it. */
+export function kinGoogleProject(): string | null {
+  return /^(\d+)-/.exec(secrets?.app.clientId ?? '')?.[1] ?? null
+}
+
 /** The calendar knows the address of the account. */
 export function keepKinGoogleEmail(email: string | null): void {
   if (email && secrets && secrets.email !== email) {

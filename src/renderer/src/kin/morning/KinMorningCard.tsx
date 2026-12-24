@@ -11,6 +11,7 @@ import { openKinChat } from '../inbox/kin-chat-send'
 import { useKinInboxStore } from '../inbox/kin-inbox-store'
 import { useKinNightStore } from '../night/kin-night-store'
 import { useKinReminders } from '../reminders/use-kin-reminders'
+import { useKinTasks } from '../tasks/use-kin-tasks'
 import { closeKinMorning } from './kin-away-store'
 import { useKinMorning } from './use-kin-morning'
 
@@ -52,6 +53,7 @@ export function KinMorningCard({ now }: { now: number }): React.JSX.Element | nu
   const works = useKinNightStore((s) => isKinNightActive(s.night))
   const calendar = useKinCalendar()
   const reminders = useKinReminders()
+  const google = useKinTasks()
   const [all, setAll] = useState(false)
   if (!morning) {
     return null
@@ -59,6 +61,7 @@ export function KinMorningCard({ now }: { now: number }): React.JSX.Element | nu
   const { rows, needs, done, away } = morning
   const greeting = kinGreeting(away.to)
   const meetings = calendar.status === 'connected' ? calendar.meetings : null
+  const tasks = google.status === 'on' ? google.tasks : []
   const hidden = rows.length > SHORT_ROWS && !all ? rows.length - SHORT_ROWS + 1 : 0
   return (
     <section className="kin-morning" aria-label={greeting}>
@@ -108,7 +111,7 @@ export function KinMorningCard({ now }: { now: number }): React.JSX.Element | nu
       )}
       <p className="kin-morning-day">
         <CalendarDays className="size-4" aria-hidden="true" />
-        {kinDayLine({ now, meetings, reminders })}
+        {kinDayLine({ now, meetings, reminders, tasks })}
       </p>
     </section>
   )

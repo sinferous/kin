@@ -62,7 +62,7 @@ export function readFields(fields: string): Tree {
   return list()
 }
 
-function pick(from: unknown, tree: Tree | null): unknown {
+export function pick(from: unknown, tree: Tree | null): unknown {
   if (!tree || typeof from !== 'object' || from === null) {
     return from
   }

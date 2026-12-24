@@ -14,6 +14,7 @@ import { addDays, formatClock, formatDay, startOfDay } from '../reminders/kin-re
 import { KinAgenda } from './KinAgenda'
 import { KinGoogleOffer, kinGoogleOffer } from './KinGoogleOffer'
 import { joinKinMeeting, kinCalendarAction, useKinCalendar } from './use-kin-calendar'
+import { refreshKinTasks } from '../tasks/use-kin-tasks'
 import { useKinNow } from '../use-kin-now'
 
 /** A meeting after today and further away than this shows the clock instead of a countdown. */
@@ -122,7 +123,12 @@ function Connected({
         <Featured meeting={featured} now={now} live={featured === live} />
       ) : null}
       <KinGoogleOffer state={state} />
-      <KinAgenda meetings={state.meetings} now={now} canChange={state.access.events} />
+      <KinAgenda
+        meetings={state.meetings}
+        known={state.lastSyncAt !== null || state.error !== null}
+        now={now}
+        canChange={state.access.events}
+      />
       {state.error ? <div className="kin-cal-note is-error">{state.error}</div> : null}
     </>
   )
@@ -194,6 +200,11 @@ function NotConnected({
   )
 }
 
+function refresh(): void {
+  kinCalendarAction('refresh')
+  refreshKinTasks()
+}
+
 export function KinCalendarBlock({ now }: { now: number }): React.JSX.Element {
   const state = useKinCalendar()
   const date = new Date(now).toLocaleDateString([], {
@@ -210,9 +221,9 @@ export function KinCalendarBlock({ now }: { now: number }): React.JSX.Element {
           <button
             type="button"
             className="kin-rem-more kin-cal-menu"
-            aria-label="Refresh calendar"
-            title="Refresh calendar"
-            onClick={() => kinCalendarAction('refresh')}
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={refresh}
           >
             <RefreshCw className="size-4" />
           </button>
@@ -232,9 +243,7 @@ export function KinCalendarBlock({ now }: { now: number }): React.JSX.Element {
               {state.status === 'connected' && state.email ? (
                 <div className="px-2 py-1.5 text-xs text-muted-foreground">{state.email}</div>
               ) : null}
-              <DropdownMenuItem onSelect={() => kinCalendarAction('refresh')}>
-                Refresh now
-              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={refresh}>Refresh now</DropdownMenuItem>
               {state.status === 'connected' && kinGoogleOffer(state.access) ? (
                 <DropdownMenuItem onSelect={() => kinCalendarAction('connect')}>
                   Allow changes and tasks

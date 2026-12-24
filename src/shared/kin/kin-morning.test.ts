@@ -10,6 +10,7 @@ import {
 } from './kin-morning'
 import { emptyKinNight, type KinNightTask } from './kin-night-queue'
 import type { KinReminder } from './kin-reminder-types'
+import type { KinTask } from './kin-task-types'
 import { kinMeeting } from './testing/kin-meeting.test-fixture'
 
 const MIN = 60_000
@@ -147,22 +148,36 @@ describe('kinDayLine', () => {
     ...more
   })
 
+  const kinTask = (day: string | null, more: Partial<KinTask> = {}): KinTask => ({
+    id: 't',
+    listId: 'l',
+    title: 'Call',
+    notes: '',
+    due: day,
+    doneAt: null,
+    parentId: null,
+    assigned: false,
+    ...more
+  })
+
   it('says only what it knows', () => {
-    expect(kinDayLine({ now: NOW, meetings: null, reminders: [] })).toBe('Nothing due')
-    expect(kinDayLine({ now: NOW, meetings: [], reminders: [] })).toBe(
+    expect(kinDayLine({ now: NOW, meetings: null, reminders: [], tasks: [] })).toBe('Nothing due')
+    expect(kinDayLine({ now: NOW, meetings: [], reminders: [], tasks: [] })).toBe(
       'No meetings and nothing due'
     )
   })
 
   it('counts the rest of the day', () => {
     const meetings = [meeting(14), meeting(10), meeting(7), meeting(34)]
-    expect(kinDayLine({ now: NOW, meetings, reminders: [] })).toBe('2 meetings, next at 10:00 AM')
-    expect(kinDayLine({ now: NOW, meetings: [meeting(10)], reminders: [] })).toBe(
+    expect(kinDayLine({ now: NOW, meetings, reminders: [], tasks: [] })).toBe(
+      '2 meetings, next at 10:00 AM'
+    )
+    expect(kinDayLine({ now: NOW, meetings: [meeting(10)], reminders: [], tasks: [] })).toBe(
       '1 meeting at 10:00 AM'
     )
     // One runs now, and no other comes.
     const runs = meeting(7, { endMs: NOW + HOUR })
-    expect(kinDayLine({ now: NOW, meetings: [runs], reminders: [] })).toBe('1 meeting')
+    expect(kinDayLine({ now: NOW, meetings: [runs], reminders: [], tasks: [] })).toBe('1 meeting')
     const reminders = [
       due(17, { kind: 'deadline' }),
       due(9),
@@ -172,8 +187,22 @@ describe('kinDayLine', () => {
       due(30)
     ]
     const holiday = meeting(0, { allDay: true, endMs: NOW + 16 * HOUR })
-    expect(kinDayLine({ now: NOW, meetings: [holiday], reminders })).toBe(
+    expect(kinDayLine({ now: NOW, meetings: [holiday], reminders, tasks: [] })).toBe(
       '1 all-day event, 1 deadline, 2 reminders, 1 late'
+    )
+  })
+
+  it('counts the tasks of today, and those that are late', () => {
+    const tasks = [
+      kinTask('2026-12-24'),
+      kinTask('2026-12-24'),
+      kinTask('2026-12-24', { doneAt: 5 }),
+      kinTask('2026-12-20'),
+      kinTask('2026-12-25'),
+      kinTask(null)
+    ]
+    expect(kinDayLine({ now: NOW, meetings: [], reminders: [due(7)], tasks })).toBe(
+      '2 tasks, 2 late'
     )
   })
 })

@@ -22,6 +22,14 @@ import {
   startKinCalendar
 } from './calendar/kin-calendar-service'
 import { startKinGoogleSession } from './google/kin-google-session'
+import { KIN_TASK_CHANNELS } from '../../shared/kin/kin-task-types'
+import {
+  changeKinTask,
+  getKinTasks,
+  openKinTasksApiPage,
+  refreshKinTasks,
+  startKinTasks
+} from './tasks/kin-tasks-service'
 import { KIN_PLAYER_CHANNELS } from '../../shared/kin/kin-player-types'
 import { searchKinVideos } from './player/kin-youtube-search'
 import { KIN_TV_CHANNELS } from '../../shared/kin/kin-tv-types'
@@ -72,6 +80,10 @@ export function registerKinHandlers(): void {
     openKinEventPage(String(key))
   )
   ipcMain.handle(KIN_CALENDAR_CHANNELS.change, (_event, change: unknown) => changeKinEvent(change))
+  ipcMain.handle(KIN_TASK_CHANNELS.state, (event) => getKinTasks(event.sender))
+  ipcMain.handle(KIN_TASK_CHANNELS.refresh, () => refreshKinTasks())
+  ipcMain.handle(KIN_TASK_CHANNELS.change, (_event, change: unknown) => changeKinTask(change))
+  ipcMain.handle(KIN_TASK_CHANNELS.openApiPage, () => openKinTasksApiPage())
   ipcMain.handle(KIN_REVIEW_CHANNELS.list, (event) => listKinReviewChecks(event.sender))
   ipcMain.handle(KIN_NIGHT_CHANNELS.load, () => loadKinNight())
   ipcMain.handle(KIN_NIGHT_CHANNELS.save, (_event, night: unknown) => saveKinNight(night))
@@ -90,6 +102,7 @@ export function registerKinHandlers(): void {
     startKinReminders()
     startKinGoogleSession()
     startKinCalendar()
+    startKinTasks()
     startKinAway()
     startKinNotch()
     startKinVoice()

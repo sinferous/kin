@@ -6,6 +6,11 @@ import type {
   KinEventResult
 } from '../../../shared/kin/kin-calendar-types'
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
+import type {
+  KinTaskChange,
+  KinTaskResult,
+  KinTasksState
+} from '../../../shared/kin/kin-task-types'
 import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
 import type { KinTvFrame, KinTvTarget } from '../../../shared/kin/kin-tv-types'
 import type {
@@ -45,6 +50,16 @@ export type KinApi = {
     openWeb: (key: string) => Promise<void>
     /** Adds, changes or deletes one event. The update comes before the answer. */
     change: (change: KinEventChange) => Promise<KinEventResult>
+  }
+  tasks: {
+    state: () => Promise<KinTasksState>
+    onUpdate: (listener: (state: KinTasksState) => void) => () => void
+    /** Reads the tasks from Google again. */
+    refresh: () => Promise<void>
+    /** Adds, changes, ticks or deletes one task. */
+    change: (change: KinTaskChange) => Promise<KinTaskResult>
+    /** Opens the page in Google Cloud Console that turns the Tasks API on. */
+    openApiPage: () => Promise<void>
   }
   player: {
     /** YouTube search through a browser profile's session. */

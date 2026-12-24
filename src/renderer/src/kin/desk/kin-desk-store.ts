@@ -4,7 +4,7 @@ import { create } from 'zustand'
 const TODAY_KEY = 'kin.desk.todayOpen'
 const FOLDED_KEY = 'kin.desk.folded'
 
-export type KinSectionId = 'calendar' | 'reminders' | 'media'
+export type KinSectionId = 'calendar' | 'reminders' | 'tasks' | 'media'
 
 function readFolded(): Partial<Record<KinSectionId, boolean>> {
   try {

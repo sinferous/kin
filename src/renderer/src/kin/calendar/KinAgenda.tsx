@@ -67,10 +67,13 @@ function AgendaRow({
 
 export function KinAgenda({
   meetings,
+  known,
   now,
   canChange
 }: {
   meetings: readonly KinMeeting[]
+  /** False until Google's first answer: an empty list says nothing yet. */
+  known: boolean
   now: number
   canChange: boolean
 }): React.JSX.Element | null {
@@ -158,7 +161,9 @@ export function KinAgenda({
             </div>
           ) : null}
           {days.length === 0 ? (
-            <div className="kin-empty">Nothing planned until {listedUntil(now)}.</div>
+            <div className="kin-empty">
+              {known ? `Nothing planned until ${listedUntil(now)}.` : 'Kin reads your calendar…'}
+            </div>
           ) : (
             <div className="kin-cal-agenda" role="list" aria-label="Upcoming events">
               {days.map((day) => (

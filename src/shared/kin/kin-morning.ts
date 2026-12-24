@@ -5,7 +5,8 @@ import type { KinMeeting } from './kin-calendar-types'
 import type { KinInboxRow } from './kin-inbox-rows'
 import type { KinNight, KinNightTask } from './kin-night-queue'
 import type { KinReminder } from './kin-reminder-types'
-import { formatKinClock } from './kin-time'
+import type { KinTask } from './kin-task-types'
+import { formatKinClock, kinDateText } from './kin-time'
 
 const DAY_MS = 24 * 60 * 60_000
 
@@ -120,10 +121,11 @@ export type KinDay = {
   /** Null when no calendar is connected. */
   meetings: readonly KinMeeting[] | null
   reminders: readonly KinReminder[]
+  tasks: readonly KinTask[]
 }
 
 /** What the day still brings, in one line. */
-export function kinDayLine({ now, meetings, reminders }: KinDay): string {
+export function kinDayLine({ now, meetings, reminders, tasks }: KinDay): string {
   const end = new Date(now).setHours(24, 0, 0, 0)
   const today = (meetings ?? []).filter((m) => m.startMs < end && m.endMs > now)
   const timed = today.filter((m) => !m.allDay).sort((a, b) => a.startMs - b.startMs)
@@ -131,13 +133,19 @@ export function kinDayLine({ now, meetings, reminders }: KinDay): string {
   const open = reminders.filter((r) => r.doneAt === null && r.dueAt < end)
   const due = open.filter((r) => r.dueAt >= now)
   const deadlines = due.filter((r) => r.kind === 'deadline').length
+  const day = kinDateText(now)
+  const openTasks = tasks.filter((t) => t.doneAt === null)
+  const tasksToday = openTasks.filter((t) => t.due === day).length
+  const lateTasks = openTasks.filter((t) => t.due !== null && t.due < day).length
+  const late = open.length - due.length + lateTasks
   const parts = [
     count(timed.length, 'meeting'),
     next ? `${timed.length > 1 ? 'next at' : 'at'} ${formatKinClock(next.startMs)}` : '',
     count(today.length - timed.length, 'all-day event'),
     count(deadlines, 'deadline'),
     count(due.length - deadlines, 'reminder'),
-    open.length > due.length ? `${open.length - due.length} late` : ''
+    count(tasksToday, 'task'),
+    late > 0 ? `${late} late` : ''
   ].filter(Boolean)
   if (parts.length > 0) {
     return parts.join(', ').replace(/^(1 meeting), at /, '$1 at ')

@@ -8,6 +8,7 @@ import {
   type StandInEvent,
   type StandInMail
 } from './stand-in-calendar.test-fixture'
+import { answerTasks, type StandInLists, type StandInTask } from './stand-in-tasks.test-fixture'
 
 export type StandInCall = {
   method: string
@@ -26,6 +27,7 @@ export const refuse = (status: number, reason: string, message: string): StandIn
 
 const EVENTS = 'https://www.googleapis.com/auth/calendar.events'
 export const READ_ONLY = `${EVENTS}.readonly`
+const TASKS = 'https://www.googleapis.com/auth/tasks'
 
 async function textOf(request: IncomingMessage): Promise<string> {
   const parts: Buffer[] = []
@@ -39,6 +41,7 @@ export class KinGoogleStandIn {
   url = ''
   email = 'me@example.com'
   events = new Map<string, StandInEvent>()
+  lists: StandInLists = new Map()
   /** Emails that Google sends to the guests. */
   mails: StandInMail[] = []
   calls: StandInCall[] = []
@@ -106,6 +109,18 @@ export class KinGoogleStandIn {
     return event
   }
 
+  /** Puts a task at the end of a list. The first one makes the list. */
+  putTask(list: string, title: string, more: Partial<StandInTask> = {}): StandInTask {
+    const id = this.next('task')
+    const position = `1${String(this.count).padStart(8, '0')}`
+    const task: StandInTask = { id, title, status: 'needsAction', position, ...more }
+    this.lists.set(
+      list,
+      (this.lists.get(list) ?? new Map<string, StandInTask>()).set(task.id, task)
+    )
+    return task
+  }
+
   /** Google ends each sign-in, as after a new password. */
   endSignIns(): void {
     this.signIns.clear()
@@ -161,6 +176,13 @@ export class KinGoogleStandIn {
       const need = call.method === 'GET' ? [EVENTS, READ_ONLY] : [EVENTS]
       return need.some((each) => allowed.includes(each))
         ? answerCalendar(this, { ...call, path: call.path.slice('/calendar/v3/'.length) })
+        : refuse(403, 'forbidden', 'Request had insufficient authentication scopes.')
+    }
+    if (call.path.startsWith('/tasks/v1/')) {
+      return allowed.includes(TASKS)
+        ? answerTasks(this.lists, { ...call, path: call.path.slice('/tasks/v1/'.length) }, (name) =>
+            this.next(name)
+          )
         : refuse(403, 'forbidden', 'Request had insufficient authentication scopes.')
     }
     return refuse(404, 'notFound', 'Not Found')

@@ -705,6 +705,13 @@ button.kin-brand:focus-visible {
   border-radius: 50%;
   border: 1.5px solid var(--muted-foreground);
   color: var(--background);
+  position: relative;
+}
+/* A bigger target than the circle. */
+.kin-rem-check::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 .kin-rem-check:hover {
   border-color: var(--primary);
@@ -969,6 +976,82 @@ button.kin-brand:focus-visible {
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Kin tasks: a title gets two lines, because it is often all that a task has. */
+.kin-task {
+  align-items: flex-start;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.kin-task:hover,
+.kin-task.is-open {
+  background: var(--accent);
+}
+.kin-task.is-part {
+  padding-left: 34px;
+}
+.kin-task .kin-rem-check,
+.kin-task-notes {
+  margin-top: 1.5px;
+}
+.kin-task-open {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  text-align: left;
+}
+.kin-task-open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.kin-task-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.kin-task.is-done .kin-task-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.kin-task-facts {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.kin-task-facts .is-late,
+.kin-task-failure {
+  color: var(--destructive);
+}
+.kin-task-failure {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.kin-rem-input.kin-task-text {
+  height: 64px;
+  padding: 7px 10px;
+  line-height: 1.4;
+  resize: none;
+}
+.kin-task-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kin-task-day .kin-chip {
+  flex: none;
+}
+.kin-task-api {
+  margin: 0 0 12px;
 }
 
 /* What a new Google sign-in would bring; the calendar works without it. */

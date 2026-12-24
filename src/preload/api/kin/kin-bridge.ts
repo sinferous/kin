@@ -16,6 +16,12 @@ import {
   type KinEventChange,
   type KinEventResult
 } from '../../../shared/kin/kin-calendar-types'
+import {
+  KIN_TASK_CHANNELS,
+  type KinTaskChange,
+  type KinTaskResult,
+  type KinTasksState
+} from '../../../shared/kin/kin-task-types'
 import { KIN_PLAYER_CHANNELS, type KinVideoResult } from '../../../shared/kin/kin-player-types'
 import {
   KIN_TV_CHANNELS,
@@ -93,6 +99,20 @@ export const kinApi = {
     openWeb: (key: string): Promise<void> => ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.openWeb, key),
     change: (change: KinEventChange): Promise<KinEventResult> =>
       ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.change, change)
+  },
+  tasks: {
+    state: (): Promise<KinTasksState> => ipcRenderer.invoke(KIN_TASK_CHANNELS.state),
+    onUpdate: (listener: (state: KinTasksState) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, state: KinTasksState): void => listener(state)
+      ipcRenderer.on(KIN_TASK_CHANNELS.update, handler)
+      return () => {
+        ipcRenderer.removeListener(KIN_TASK_CHANNELS.update, handler)
+      }
+    },
+    refresh: (): Promise<void> => ipcRenderer.invoke(KIN_TASK_CHANNELS.refresh),
+    change: (change: KinTaskChange): Promise<KinTaskResult> =>
+      ipcRenderer.invoke(KIN_TASK_CHANNELS.change, change),
+    openApiPage: (): Promise<void> => ipcRenderer.invoke(KIN_TASK_CHANNELS.openApiPage)
   },
   player: {
     search: (query: string, partition: string): Promise<KinVideoResult[]> =>

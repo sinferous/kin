@@ -251,5 +251,8 @@ describe('the addresses', () => {
     expect(host()).toBe('http://127.0.0.1:4000/calendar/v3/calendars/a%2F..%2Fb')
     setKinGoogleStandIn(undefined)
     expect(host()).toContain('https://www.googleapis.com/')
+    expect(kinGoogleUrl('tasks', 'users', '@me', 'lists').href).toBe(
+      'https://tasks.googleapis.com/tasks/v1/users/@me/lists'
+    )
   })
 })

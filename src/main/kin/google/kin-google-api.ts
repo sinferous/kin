@@ -29,7 +29,9 @@ export function setKinGoogleStandIn(base: string | undefined): void {
 
 /** `path` is made of ids that Google gave; each one is encoded, so it stays one part of the path. */
 export function kinGoogleUrl(part: KinGooglePart, ...path: string[]): URL {
-  return new URL(addresses[part] + path.map(encodeURIComponent).join('/'))
+  // Google writes "users/@me" with the plain sign.
+  const encoded = path.map((each) => encodeURIComponent(each).replaceAll('%40', '@'))
+  return new URL(addresses[part] + encoded.join('/'))
 }
 
 /** Gives an access token; `renew` asks for a fresh one. */
