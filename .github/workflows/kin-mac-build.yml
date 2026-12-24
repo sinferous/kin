@@ -18,13 +18,18 @@ on:
         required: false
         type: boolean
         default: false
+      check_mac:
+        description: The kind of Mac for the check, for example macos-14 or macos-15.
+        required: false
+        type: string
+        default: macos-latest
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: kin-mac-build
+  group: kin-mac-build-${{ inputs.from_run }}-${{ inputs.check_release }}-${{ inputs.check_mac }}
   cancel-in-progress: false
 
 jobs:
@@ -99,7 +104,7 @@ jobs:
   check:
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.check_mac }}
     timeout-minutes: 20
     steps:
       - name: Check out
