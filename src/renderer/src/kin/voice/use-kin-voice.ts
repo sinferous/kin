@@ -8,6 +8,7 @@ import { createWordFilterLookup } from '../../../../shared/speech/dictation/dict
 import { dispatchDictationControl } from '@/components/dictation/dictation-control-events'
 import { isDictationUnderway } from '@/components/dictation/dictation-session-machine'
 import { checkSpeechModelUpdate } from '@/components/dictation/speech-model-update-check'
+import { findKinReviewVoice } from '../review/kin-review-voice-chat'
 import { findKinVoiceChat, followLastKinChat, type KinVoiceChatWithTarget } from './kin-voice-chat'
 import { KinVoiceSession } from './kin-voice-session'
 import { loadKinVoiceStatus, useKinVoiceStatus } from './kin-voice-status'
@@ -29,7 +30,8 @@ async function prepare(): Promise<KinVoiceChatWithTarget | string> {
   if (!voice?.enabled || !voice.sttModel) {
     return 'Turn on voice in Kin settings first'
   }
-  const chat = findKinVoiceChat()
+  // While the review tray is on the screen, the words are commands for it.
+  const chat = findKinReviewVoice() ?? findKinVoiceChat()
   if (!chat) {
     return 'Open a chat in Kin first'
   }
@@ -63,7 +65,11 @@ export function useKinVoice(): void {
         dispatchDictationControl('start')
       },
       stopDictation: () => dispatchDictationControl('stop'),
-      cancelDictation: () => dispatchDictationControl('cancel'),
+      cancelDictation: () => {
+        // A start that was dropped must not give its target to the next dictation.
+        setKinVoiceTarget(null)
+        dispatchDictationControl('cancel')
+      },
       autoSend: () => useKinVoiceStatus.getState().status?.settings.autoSend ?? true,
       fixNames: (text) => (isCommonWord ? fixKinVoiceNames(text, names(), isCommonWord) : text),
       copy: (text) => window.api.ui.writeClipboardText(text),

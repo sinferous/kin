@@ -10,6 +10,8 @@ import {
 } from '../../../../shared/kin/kin-voice-types'
 
 export const COUNTDOWN_MS = 3000
+/** The dictation starts at once, or it dropped the start: its part of the window still loads. */
+export const START_MS = 4000
 const NOTE_MS = 2500
 const LONG_NOTE_MS = 5000
 
@@ -22,6 +24,15 @@ export type KinVoiceBlock =
   /** The agent asked something: keys now would answer it. */
   | 'question'
 
+/** What the review tray makes of the words: it takes commands, not messages. */
+export type KinVoiceOrder =
+  /** Nothing leaves Kin, so there is no countdown. */
+  | { kind: 'now' }
+  /** `text` is shown before it goes out; `hold`: it never goes out by itself. */
+  | { kind: 'send'; text: string; hold: boolean }
+  /** `keep`: the words go to the clipboard. */
+  | { kind: 'no'; why: string; keep: boolean }
+
 export type KinVoiceChat = {
   name: string
   block: () => KinVoiceBlock | null
@@ -29,6 +40,10 @@ export type KinVoiceChat = {
   insert: (text: string) => Promise<boolean>
   /** Presses Send; false when the words are still in the box after it. */
   send: () => Promise<boolean>
+  /** Only with commands: called once, before `insert` and `send`. Null: the words are a message. */
+  read?: (words: string) => KinVoiceOrder | null
+  /** Own words in place of the ones about a chat. */
+  notes?: { gone: string; held: () => string }
 }
 
 export type KinVoiceDeps = {
@@ -52,6 +67,8 @@ export class KinVoiceSession {
   private run = 0
   private chat: KinVoiceChat | null = null
   private words = ''
+  /** What Kin shows for the words: the command that it understood, or the words. */
+  private label = ''
   private live = ''
   /** The dictation really started: its `idle` before that is the old one. */
   private started = false
@@ -68,7 +85,7 @@ export class KinVoiceSession {
   key(): void {
     if (this.step === 'idle') {
       void this.start()
-    } else if (this.step === 'preparing') {
+    } else if (this.step === 'preparing' || (this.step === 'recording' && !this.started)) {
       this.cancel()
     } else if (this.step === 'recording') {
       this.deps.stopDictation()
@@ -102,6 +119,7 @@ export class KinVoiceSession {
     }
     if (phase === 'starting' || phase === 'listening') {
       this.started = true
+      this.clearTimer()
       this.show('listening', this.live)
     } else if (!this.started) {
       // Still the end of an older dictation.
@@ -147,6 +165,13 @@ export class KinVoiceSession {
       void chat.insert(text)
       return true
     })
+    // Without this end, a dropped start would block the key until Kin starts again.
+    if (this.run === run && !this.started) {
+      this.timer = setTimeout(() => {
+        this.finish('error', 'Voice is not ready yet. Try again')
+        this.deps.cancelDictation()
+      }, START_MS)
+    }
   }
 
   private heard(): void {
@@ -155,39 +180,60 @@ export class KinVoiceSession {
       this.finish('error', 'I heard nothing')
       return
     }
-    if (!this.deps.autoSend() || isHeldVoiceText(this.words) || this.chat?.block()) {
+    const order = this.chat?.read?.(this.words)
+    if (order && order.kind !== 'send') {
+      void this.obey(order)
+      return
+    }
+    this.label = order?.text ?? this.words
+    const hold = order?.hold ?? isHeldVoiceText(this.words)
+    if (!this.deps.autoSend() || hold || this.chat?.block()) {
       void this.land(false)
       return
     }
     this.step = 'countdown'
-    this.show('countdown', this.words, COUNTDOWN_MS)
+    this.show('countdown', this.label, COUNTDOWN_MS)
     this.timer = setTimeout(() => void this.land(true), COUNTDOWN_MS)
   }
 
+  /** A command that sends nothing, or words that are no command. */
+  private async obey(order: Exclude<KinVoiceOrder, { kind: 'send' }>): Promise<void> {
+    this.step = 'landing'
+    if (order.kind === 'now') {
+      await this.chat?.send().catch(() => false)
+      this.finish('idle', '')
+    } else if (order.keep) {
+      await this.keep(this.words, order.why)
+    } else {
+      this.finish('error', order.why)
+    }
+  }
+
   private async land(send: boolean): Promise<void> {
-    const { chat, words } = this
+    const { chat, words, label } = this
     if (!chat) {
       return
     }
     this.clearTimer()
     this.step = 'landing'
+    const held = (): string => chat.notes?.held() ?? 'In the chat. Press Enter to send'
     const block = chat.block()
     if (block === 'question') {
       await this.keep(words, 'This chat has a question for you')
       return
     }
     if (!(await chat.insert(words).catch(() => false))) {
-      await this.keep(words, 'The chat is closed')
+      await this.keep(words, chat.notes?.gone ?? 'The chat is closed')
       return
     }
     if (!send || block) {
-      this.finish('held', 'In the chat. Press Enter to send')
+      this.finish('held', held())
       return
     }
     if (await chat.send().catch(() => false)) {
-      this.finish('sent', words)
+      this.finish('sent', label)
     } else {
-      this.finish('held', 'In the chat. Press Enter to send')
+      this.finish('held', held())
     }
   }
 
