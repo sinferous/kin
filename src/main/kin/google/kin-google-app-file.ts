@@ -7,6 +7,15 @@ import { parseGoogleClientFile } from './kin-google-client-file'
 
 const MAX_APP_FILE_BYTES = 64 * 1024
 
+/** Windows gives an error when the Downloads folder is gone. Then the picker opens somewhere else. */
+function downloadsFolder(): string | undefined {
+  try {
+    return app.getPath('downloads')
+  } catch {
+    return undefined
+  }
+}
+
 /** The app in the picked file, why it isn't one, or null when the picker was closed. */
 export async function pickGoogleAppFile(): Promise<
   { ok: true; app: KinGoogleApp } | { ok: false; message: string } | null
@@ -14,7 +23,7 @@ export async function pickGoogleAppFile(): Promise<
   const parent = getTrustedUIRendererWindow() ?? BrowserWindow.getFocusedWindow()
   const options: Electron.OpenDialogOptions = {
     title: 'Choose your Google app file',
-    defaultPath: app.getPath('downloads'),
+    defaultPath: downloadsFolder(),
     filters: [{ name: 'Google app file', extensions: ['json'] }],
     properties: ['openFile']
   }
