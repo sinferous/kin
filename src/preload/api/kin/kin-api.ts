@@ -10,6 +10,7 @@ import type {
   KinVoiceStatus
 } from '../../../shared/kin/kin-voice-types'
 import type { KinPiperSound, KinPiperState } from '../../../shared/kin/kin-piper-types'
+import type { KinReviewCheck } from '../../../shared/kin/kin-review'
 import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
@@ -57,6 +58,11 @@ export type KinApi = {
     /** The sound of one sentence; null when Piper cannot make it. */
     piperSay: (sentence: string) => Promise<KinPiperSound | null>
     onAction: (listener: (action: KinVoiceAction) => void) => () => void
+  }
+  review: {
+    /** The designs and videos that Iris checked. */
+    list: () => Promise<KinReviewCheck[]>
+    onUpdate: (listener: (checks: KinReviewCheck[]) => void) => () => void
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

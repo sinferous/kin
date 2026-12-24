@@ -1,0 +1,222 @@
+/* Kin review tray: the design is the big thing, the words stand next to it. */
+.kin-inbox.is-review {
+  width: min(1120px, 100%);
+  container-type: inline-size;
+}
+.kin-review {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  padding: 20px 24px 24px;
+}
+.kin-review-left {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kin-review-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--secondary);
+  overflow: hidden;
+}
+.kin-review-stage > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.kin-review-stage img,
+.kin-review-stage video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.kin-review-stage.is-actual {
+  display: block;
+  padding: 0;
+  overflow: auto;
+}
+.kin-review-stage.is-actual > button {
+  display: block;
+  width: max-content;
+  height: auto;
+  cursor: zoom-out;
+}
+.kin-review-stage.is-actual img {
+  max-width: none;
+  max-height: none;
+}
+.kin-review-gone {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.kin-review-thumbs {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  margin: -3px;
+  overflow-x: auto;
+}
+.kin-review-thumb {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 68px;
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+.kin-review-thumb img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.kin-review-thumb[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.kin-review-thumb.is-corrected::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--card);
+  box-sizing: content-box;
+  background: #c2410c;
+}
+.kin-review-side {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kin-review-side h2 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.kin-review-from {
+  margin-top: -8px;
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.kin-review-from span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kin-review-from time {
+  flex: none;
+  margin-left: auto;
+}
+.kin-review-verdict {
+  --kin-kind: #1c8a5a;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kin-kind) 12%, var(--card));
+  font-size: 13px;
+  line-height: 20px;
+}
+.kin-review-verdict.is-open {
+  --kin-kind: #c2410c;
+}
+.kin-review-verdict > p {
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--kin-kind) 78%, var(--foreground));
+}
+.kin-review-verdict ol {
+  margin-top: 8px;
+  padding-left: 18px;
+  list-style: decimal;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kin-review-verdict li button {
+  display: block;
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.kin-review-verdict li button:hover {
+  text-decoration: underline;
+}
+.kin-review-others {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--muted-foreground);
+}
+.kin-review-others button {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kin-review-side .kin-inbox-field textarea {
+  min-height: 72px;
+}
+.kin-review-more {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.kin-review-more button {
+  height: 28px;
+}
+.kin-review-more button:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.kin-review-nav {
+  margin-left: auto;
+  margin-right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.kin-review-nav .kin-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+}
+@container (max-width: 760px) {
+  .kin-review {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr) auto;
+    overflow-y: auto;
+  }
+  .kin-review-side {
+    overflow: visible;
+  }
+}

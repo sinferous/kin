@@ -37,6 +37,13 @@ export function inboxName(workspace: string, title: string | undefined): string 
   return /\p{L}/u.test(workspace) ? `${workspace}: ${title}` : title
 }
 
+export function kinChatNameOf(state: AppState, key: string): string | null {
+  const entry = state.agentStatusByPaneKey.get(key)
+  return entry
+    ? inboxName(kinWorkspaceName(state, entry.worktreeId), tabTitle(state, key, entry))
+    : null
+}
+
 function chatsOf(state: AppState): KinInboxChat[] {
   const chats: KinInboxChat[] = []
   for (const [key, entry] of state.agentStatusByPaneKey) {

@@ -25,6 +25,8 @@ import { KIN_TV_CHANNELS } from '../../shared/kin/kin-tv-types'
 import { unwatchKinTv, watchKinTv } from './player/kin-tv-mirror'
 import { KIN_SYSTEM_CHANNELS } from '../../shared/kin/kin-system-stats'
 import { sampleKinSystemStats } from './system/kin-system-stats-service'
+import { KIN_REVIEW_CHANNELS } from '../../shared/kin/kin-review'
+import { listKinReviewChecks } from './review/kin-review-service'
 import { startKinNotch } from './notch/kin-notch-service'
 import { KIN_PIPER_CHANNELS } from '../../shared/kin/kin-piper-types'
 import { getKinPiperState, installKinPiperVoice, sayWithKinPiper } from './voice/kin-piper-service'
@@ -59,6 +61,7 @@ export function registerKinHandlers(): void {
     runKinCalendarAction(action)
   )
   ipcMain.handle(KIN_CALENDAR_CHANNELS.join, (_event, key: string) => joinKinMeeting(String(key)))
+  ipcMain.handle(KIN_REVIEW_CHANNELS.list, (event) => listKinReviewChecks(event.sender))
   ipcMain.handle(KIN_VOICE_CHANNELS.settings, () => getKinVoiceStatus())
   ipcMain.handle(KIN_VOICE_CHANNELS.change, (_event, change: unknown) => changeKinVoice(change))
   ipcMain.handle(KIN_VOICE_CHANNELS.pickFolder, () => pickKinVoiceFolder())

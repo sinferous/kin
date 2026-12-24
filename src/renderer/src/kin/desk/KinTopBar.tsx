@@ -37,6 +37,8 @@ import { useKinVoiceStatus } from '../voice/kin-voice-status'
 import { kinKeyLabel } from '../voice/kin-key-label'
 import { useKinInboxStore } from '../inbox/kin-inbox-store'
 import { useKinInboxWatch } from '../inbox/use-kin-inbox'
+import { useKinReviewStore } from '../review/kin-review-store'
+import { useKinReviewWatch } from '../review/use-kin-review'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -107,8 +109,11 @@ export function KinTopBar(): React.JSX.Element {
   useKinVoice()
   useKinTalk()
   useKinInboxWatch()
+  useKinReviewWatch()
   const inboxOpen = useKinInboxStore((s) => s.open)
-  const waiting = useKinInboxStore((s) => s.rows.length)
+  const questions = useKinInboxStore((s) => s.rows.length)
+  const reviews = useKinReviewStore((s) => s.items.length)
+  const waiting = questions + reviews
   const reading = useKinTalkState((s) => s.reading)
   const voice = useKinVoiceStatus((s) => s.status)
   const muted = voice?.settings.muted ?? false
@@ -217,7 +222,7 @@ export function KinTopBar(): React.JSX.Element {
                 if (inbox.open) {
                   inbox.close()
                 } else {
-                  inbox.show()
+                  inbox.show(questions === 0 && reviews > 0 ? 'review' : 'waiting')
                 }
               }}
             >

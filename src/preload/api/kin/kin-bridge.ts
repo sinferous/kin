@@ -32,6 +32,7 @@ import {
   type KinPiperSound,
   type KinPiperState
 } from '../../../shared/kin/kin-piper-types'
+import { KIN_REVIEW_CHANNELS, type KinReviewCheck } from '../../../shared/kin/kin-review'
 import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
@@ -105,6 +106,16 @@ export const kinApi = {
       ipcRenderer.on(KIN_VOICE_CHANNELS.action, handler)
       return () => {
         ipcRenderer.removeListener(KIN_VOICE_CHANNELS.action, handler)
+      }
+    }
+  },
+  review: {
+    list: (): Promise<KinReviewCheck[]> => ipcRenderer.invoke(KIN_REVIEW_CHANNELS.list),
+    onUpdate: (listener: (checks: KinReviewCheck[]) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, checks: KinReviewCheck[]): void => listener(checks)
+      ipcRenderer.on(KIN_REVIEW_CHANNELS.update, handler)
+      return () => {
+        ipcRenderer.removeListener(KIN_REVIEW_CHANNELS.update, handler)
       }
     }
   },

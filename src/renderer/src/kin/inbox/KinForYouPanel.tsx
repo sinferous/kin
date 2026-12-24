@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useKinNow } from '../use-kin-now'
+import { KinReviewNav, KinReviewTray } from '../review/KinReviewTray'
+import { useKinReviewStore } from '../review/kin-review-store'
 import { KinInboxRowView } from './KinInboxRow'
 import { useKinInboxStore, type KinInboxTab } from './kin-inbox-store'
 
@@ -17,6 +19,7 @@ function OpenPanel(): React.JSX.Element {
   const rows = useKinInboxStore((s) => s.rows)
   const close = useKinInboxStore((s) => s.close)
   const setTab = useKinInboxStore((s) => s.setTab)
+  const reviews = useKinReviewStore((s) => s.items)
   const now = useKinNow(30_000)
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -33,15 +36,15 @@ function OpenPanel(): React.JSX.Element {
     if (document.activeElement === document.body) {
       panelRef.current?.focus()
     }
-  }, [rows])
+  }, [rows, reviews])
   const tabs: { id: KinInboxTab; label: string; count: number }[] = [
     { id: 'waiting', label: 'Waiting', count: rows.length },
-    { id: 'review', label: 'Review', count: 0 }
+    { id: 'review', label: 'Review', count: reviews.length }
   ]
   return (
     <aside
       ref={panelRef}
-      className="kin-inbox"
+      className={cn('kin-inbox', tab === 'review' && reviews.length > 0 && 'is-review')}
       aria-label="For you"
       tabIndex={-1}
       onKeyDown={(e) => {
@@ -67,6 +70,7 @@ function OpenPanel(): React.JSX.Element {
             </button>
           ))}
         </div>
+        {tab === 'review' ? <KinReviewNav /> : null}
         <button type="button" className="kin-icon-btn" aria-label="Close" onClick={close}>
           <X className="size-4" />
         </button>
@@ -87,6 +91,8 @@ function OpenPanel(): React.JSX.Element {
         ) : (
           <Empty title="Nobody waits for you" text="Questions, plans and safety codes come here." />
         )
+      ) : reviews.length > 0 ? (
+        <KinReviewTray now={now} />
       ) : (
         <Empty title="Nothing to review" text="New designs and videos come here." />
       )}
