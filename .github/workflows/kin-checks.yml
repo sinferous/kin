@@ -59,6 +59,17 @@ jobs:
           VITE_EXPOSE_STORE: 'true'
         run: pnpm run build:electron-vite --mode e2e
 
+      # The screen of this machine is 1024 x 768. There, messages in the corner cover the chat.
+      - name: Use a normal screen size
+        if: github.job == 'screens'
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 2
+          Add-Type -AssemblyName System.Windows.Forms
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "Screen: $($size.Width) x $($size.Height)"
+          if ($size.Width -lt 1920) { exit 1 }
+
       - name: Screen tests
         if: github.job == 'screens'
         env:
