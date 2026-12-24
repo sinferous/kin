@@ -16,7 +16,7 @@ import { KIN_PIPER_VOICE } from '../../../shared/kin/kin-piper-types'
 import { kinKeyLabelFor } from '../../../shared/kin/kin-key-label'
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import { rendererPublicationThrottle } from '../../window/visibility/renderer-publication-throttle'
-import { canKinNotify, isKinTestRun } from '../kin-test-run'
+import { isKinTestRun } from '../kin-test-run'
 import { sendKinNotchVoice } from '../notch/kin-notch-feed'
 import { stopKinPiper, warmKinPiper } from './kin-piper-service'
 import { refreshKinVoiceNames } from './kin-voice-dictionary'
@@ -206,7 +206,7 @@ export function startKinVoice(): void {
     readKeyReady = setGlobalKey('', settings.readKey, () => send('read'))
   }
   // Kin from its source code runs beside the installed Kin, which has the key: nothing to repair.
-  if (!keyReady && app.isPackaged && canKinNotify()) {
+  if (!keyReady && app.isPackaged && Notification.isSupported()) {
     new Notification({
       title: 'Kin voice key is taken',
       body: `Another app uses ${kinKeyLabelFor(settings.key, process.platform)}. Pick a different key in Settings, Voice.`

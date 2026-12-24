@@ -42,6 +42,7 @@ import { KIN_NIGHT_CHANNELS } from '../../shared/kin/kin-night-queue'
 import { kinNightRam, loadKinNight, saveKinNight } from './night/kin-night-service'
 import { KIN_AWAY_CHANNELS } from '../../shared/kin/kin-away'
 import { closeKinAway, loadKinAway, startKinAway } from './away/kin-away-service'
+import { silenceKinTestRun } from './kin-test-run'
 import { startKinNotch } from './notch/kin-notch-service'
 import { KIN_UPDATE_CHANNELS, type KinUpdateFolderChoice } from '../../shared/kin/kin-update-types'
 import {
@@ -64,6 +65,7 @@ import {
 } from './voice/kin-voice-service'
 
 export function registerKinHandlers(): void {
+  silenceKinTestRun()
   ipcMain.handle(KIN_PLAYER_CHANNELS.search, (_event, query: unknown, partition: unknown) =>
     searchKinVideos(query, partition)
   )

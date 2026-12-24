@@ -11,7 +11,6 @@ import {
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { loadKinReminders, saveKinReminders } from './kin-reminder-store'
-import { canKinNotify } from '../kin-test-run'
 import { sendKinNotchAlert } from '../notch/kin-notch-feed'
 import {
   advanceIfRepeating,
@@ -75,7 +74,7 @@ function notify(title: string, body: string): void {
   if (sendKinNotchAlert({ kind: 'reminder', title, body })) {
     return
   }
-  if (!canKinNotify()) {
+  if (!Notification.isSupported()) {
     return
   }
   const notification = new Notification({ title, body, timeoutType: 'never' })

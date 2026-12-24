@@ -4,7 +4,6 @@ import type { KinMeeting } from '../../../shared/kin/kin-calendar-types'
 import { KIN_REMINDER_CHANNELS } from '../../../shared/kin/kin-reminder-types'
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
-import { canKinNotify } from '../kin-test-run'
 import { sendKinNotchAlert } from '../notch/kin-notch-feed'
 
 /** Shown notifications stay referenced until closed, or Windows drops their click handler. */
@@ -40,7 +39,7 @@ export function notifyMeeting(
   if (sendKinNotchAlert({ kind: 'meeting', ...text, key: meeting.key })) {
     return
   }
-  if (!canKinNotify()) {
+  if (!Notification.isSupported()) {
     return
   }
   const notification = new Notification({ ...text, timeoutType: 'never' })
