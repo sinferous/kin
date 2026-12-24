@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: kin-checks
-  cancel-in-progress: true
-
 jobs:
   code:
     name: Types, lint and unit tests
@@ -52,11 +48,23 @@ jobs:
         if: github.job == 'code' && !cancelled()
         run: node node_modules/vitest/vitest.mjs run --config config/vitest.config.ts src/main/kin src/shared/kin src/renderer/src/kin config/scripts/kin
 
+      - name: Prepare the Electron runtime
+        if: github.job == 'screens'
+        run: pnpm run ensure:electron-runtime
+
+      # Not through npx: on these machines npx starts the tools in node_modules from a wrong folder.
+      - name: Build the app for the screen tests
+        if: github.job == 'screens'
+        env:
+          VITE_EXPOSE_STORE: 'true'
+        run: pnpm run build:electron-vite --mode e2e
+
       - name: Screen tests
         if: github.job == 'screens'
         env:
           ORCA_BACKGROUND_LAUNCH: '1'
-        run: npx playwright test --config tests/playwright.config.ts --project=electron-headless tests/e2e/kin --workers 1 --reporter=list
+          SKIP_BUILD: '1'
+        run: node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless tests/e2e/kin --workers 1 --reporter=list
 
       - name: Upload the pictures
         if: github.job == 'screens' && !cancelled()
