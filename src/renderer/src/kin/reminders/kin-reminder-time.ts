@@ -1,5 +1,5 @@
 // Kin reminders: time helpers for the Today column (local time, 12-hour clock).
-import { formatKinClock } from '../../../../shared/kin/kin-time'
+import { formatKinClock, kinDateText } from '../../../../shared/kin/kin-time'
 
 export function startOfDay(at: number): number {
   const date = new Date(at)
@@ -43,9 +43,7 @@ export function formatDay(at: number, now: number): string {
 
 /** Value for <input type="date">. */
 export function toDateInput(at: number): string {
-  const date = new Date(at)
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return kinDateText(at)
 }
 
 /** Value for <input type="time"> (always 24-hour "HH:mm"; the field itself shows AM/PM). */

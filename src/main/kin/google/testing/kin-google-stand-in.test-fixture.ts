@@ -69,11 +69,41 @@ export class KinGoogleStandIn {
     return `${name}${this.count}`
   }
 
+  /** The next version of an event. */
+  etag(): string {
+    return `"${this.next('v')}"`
+  }
+
   /** A sign-in from before, with what it permits. */
   signIn(scope: string): string {
     const name = this.next('stand-in-refresh-')
     this.signIns.set(name, scope)
     return name
+  }
+
+  /** An access token, without the sign-in. */
+  access(scope: string): string {
+    const name = this.next('stand-in-pass-')
+    this.passes.set(name, scope)
+    return name
+  }
+
+  /** Puts an event of half an hour in the calendar, or a newer version of it. */
+  put(id: string, startMs: number, more: Partial<StandInEvent> = {}): StandInEvent {
+    const event = {
+      id,
+      etag: this.etag(),
+      status: 'confirmed',
+      summary: id,
+      organizer: { email: this.email, self: true },
+      eventType: 'default',
+      htmlLink: `https://www.google.com/calendar/event?eid=${id}`,
+      start: { dateTime: new Date(startMs).toISOString(), timeZone: 'Asia/Kolkata' },
+      end: { dateTime: new Date(startMs + 30 * 60_000).toISOString(), timeZone: 'Asia/Kolkata' },
+      ...more
+    }
+    this.events.set(id, event)
+    return event
   }
 
   /** Google ends each sign-in, as after a new password. */
@@ -157,9 +187,8 @@ export class KinGoogleStandIn {
   }
 
   private token(form: Record<string, string>): StandInAnswer {
-    const pass = this.next('stand-in-pass-')
     const good = (scope: string, more: object = {}): StandInAnswer => {
-      this.passes.set(pass, scope)
+      const pass = this.access(scope)
       return { status: 200, body: { access_token: pass, expires_in: 3599, scope, ...more } }
     }
     if (form.grant_type === 'refresh_token') {

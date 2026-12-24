@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { endOfMonth, fetchPrimaryEvents } from './kin-calendar-google'
+import { kinCalendarEnd } from '../../../shared/kin/kin-calendar-types'
+import { kinMeeting } from '../../../shared/kin/testing/kin-meeting.test-fixture'
+import { fetchPrimaryEvents } from './kin-calendar-google'
 import { dueMeetingAlerts } from './kin-calendar-schedule'
 
 const MIN = 60_000
@@ -48,7 +50,7 @@ describe('fetchPrimaryEvents', () => {
     expect(calls[1].searchParams.get('pageToken')).toBe('p2')
   })
 
-  it('asks for events up to the end of this month', async () => {
+  it('asks for events up to the last day that Kin shows', async () => {
     let seen: URL | null = null
     vi.stubGlobal(
       'fetch',
@@ -58,7 +60,7 @@ describe('fetchPrimaryEvents', () => {
       })
     )
     await fetchPrimaryEvents(async () => 'tok', T0)
-    expect(seen!.searchParams.get('timeMax')).toBe(new Date(endOfMonth(T0)).toISOString())
+    expect(seen!.searchParams.get('timeMax')).toBe(new Date(kinCalendarEnd(T0)).toISOString())
   })
 
   it('stops after the page cap instead of looping forever', async () => {
@@ -72,15 +74,7 @@ describe('fetchPrimaryEvents', () => {
 
 describe('alert window stays near-term', () => {
   it('an event three days out never yields an alert', () => {
-    const later = {
-      key: 'far|1',
-      title: 'Far away',
-      startMs: T0 + 3 * 24 * 60 * MIN,
-      endMs: T0 + 3 * 24 * 60 * MIN + 30 * MIN,
-      allDay: false,
-      joinUrl: null,
-      location: null
-    }
+    const later = kinMeeting(T0 + 3 * 24 * 60 * MIN)
     expect(dueMeetingAlerts([later], new Set(), T0)).toEqual([])
   })
 })

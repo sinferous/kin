@@ -10,6 +10,7 @@ import {
 } from './kin-morning'
 import { emptyKinNight, type KinNightTask } from './kin-night-queue'
 import type { KinReminder } from './kin-reminder-types'
+import { kinMeeting } from './testing/kin-meeting.test-fixture'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -132,16 +133,8 @@ it('kinGreeting knows the morning', () => {
 })
 
 describe('kinDayLine', () => {
-  const meeting = (hour: number, more: Partial<KinMeeting> = {}): KinMeeting => ({
-    key: `m${hour}`,
-    title: 'Call',
-    startMs: new Date(2026, 11, 24, hour).getTime(),
-    endMs: new Date(2026, 11, 24, hour, 30).getTime(),
-    allDay: false,
-    joinUrl: null,
-    location: null,
-    ...more
-  })
+  const meeting = (hour: number, more: Partial<KinMeeting> = {}): KinMeeting =>
+    kinMeeting(new Date(2026, 11, 24, hour).getTime(), more)
   const due = (hour: number, more: Partial<KinReminder> = {}): KinReminder => ({
     id: `r${hour}`,
     title: 'Pay',

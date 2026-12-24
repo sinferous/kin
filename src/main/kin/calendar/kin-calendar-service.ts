@@ -5,6 +5,7 @@ import {
   KIN_CALENDAR_CHANNELS,
   type KinCalendarAction,
   type KinCalendarState,
+  type KinEventResult,
   type KinMeeting
 } from '../../../shared/kin/kin-calendar-types'
 import {
@@ -23,8 +24,9 @@ import {
   recentAlertKeys,
   toMeetings
 } from './kin-calendar-schedule'
+import { runKinEventChange } from './kin-calendar-changes'
 import { fetchPrimaryEvents } from './kin-calendar-google'
-import { notifyMeeting, openMeeting } from './kin-calendar-notify'
+import { notifyMeeting, openEventPage, openMeeting } from './kin-calendar-notify'
 
 const POLL_MS = 5 * 60 * 1000
 const MAX_TIMER_MS = 60 * 1000
@@ -185,6 +187,22 @@ export function joinKinMeeting(key: string): void {
   if (meeting?.joinUrl) {
     openMeeting(meeting)
   }
+}
+
+/** The event's page in Google Calendar, for all that Kin does not change. */
+export function openKinEventPage(key: string): void {
+  openEventPage(meetings.find((m) => m.key === key))
+}
+
+/** Adds, changes or deletes one event. Before the answer, the list shows what Google has now. */
+export async function changeKinEvent(change: unknown): Promise<KinEventResult> {
+  const result = await runKinEventChange(kinGoogleToken, change)
+  if (result.ok || result.reason !== 'error') {
+    // A sync that runs now can have the list from before the change.
+    await syncing
+    await syncNow()
+  }
+  return result
 }
 
 /** Call once when the app is ready, after the Google session. */

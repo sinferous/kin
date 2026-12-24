@@ -1,5 +1,10 @@
 import type { KinMediaCommand, KinMediaState } from '../../../shared/kin/kin-media-types'
-import type { KinCalendarAction, KinCalendarState } from '../../../shared/kin/kin-calendar-types'
+import type {
+  KinCalendarAction,
+  KinCalendarState,
+  KinEventChange,
+  KinEventResult
+} from '../../../shared/kin/kin-calendar-types'
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
 import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
 import type { KinTvFrame, KinTvTarget } from '../../../shared/kin/kin-tv-types'
@@ -36,6 +41,10 @@ export type KinApi = {
     onUpdate: (listener: (state: KinCalendarState) => void) => () => void
     /** Opens the meeting's video link in the browser. */
     join: (key: string) => Promise<void>
+    /** Opens the event's page in Google Calendar. */
+    openWeb: (key: string) => Promise<void>
+    /** Adds, changes or deletes one event. The update comes before the answer. */
+    change: (change: KinEventChange) => Promise<KinEventResult>
   }
   player: {
     /** YouTube search through a browser profile's session. */

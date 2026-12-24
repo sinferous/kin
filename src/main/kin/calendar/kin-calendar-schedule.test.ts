@@ -50,6 +50,47 @@ describe('toMeetings', () => {
   })
 })
 
+describe('what the user can do with an event', () => {
+  const read = (extra: object) => toMeetings([event('a', T0, extra)])[0]
+
+  it.each([
+    ['made it', { organizer: { self: true } }, 'you', true],
+    ['sees no organizer', {}, 'you', true],
+    ['is a guest', { organizer: {} }, 'other', false],
+    ['is a guest who may change it', { organizer: {}, guestsCanModify: true }, 'other', true],
+    [
+      'has a birthday of Google',
+      { organizer: { self: true }, eventType: 'birthday' },
+      'google',
+      false
+    ],
+    ['has a locked copy', { organizer: {}, locked: true, guestsCanModify: true }, 'google', false]
+  ])('knows it when the user %s', (_who, extra, owner, canChange) => {
+    expect(read(extra)).toMatchObject({ owner, canChange })
+  })
+
+  it('counts the other people, and not the room', () => {
+    const attendees = [{ self: true }, {}, {}, { resource: true }]
+    expect(read({ attendees }).guests).toBe(2)
+  })
+
+  it('opens only a page of Google Calendar', () => {
+    const page = 'https://www.google.com/calendar/event?eid=1'
+    expect(read({ htmlLink: page }).webUrl).toBe(page)
+    expect(read({ htmlLink: 'https://www.google.com.evil.example/' }).webUrl).toBeNull()
+    expect(read({ htmlLink: 'http://www.google.com/calendar/' }).webUrl).toBeNull()
+  })
+
+  it('gives a new version for each change that the user can see', () => {
+    const { version } = read({})
+    expect(read({ hangoutLink: 'https://meet.google.com/a' }).version).toBe(version)
+    for (const extra of [{ summary: 'B' }, { location: 'Room 2' }, { attendees: [{}] }]) {
+      expect(read(extra).version).not.toBe(version)
+    }
+    expect(toMeetings([event('a', T0 + MIN)])[0].version).not.toBe(version)
+  })
+})
+
 describe('alerts', () => {
   const meetings = toMeetings([event('a', T0 + 30 * MIN), event('b', T0 + 120 * MIN)])
 

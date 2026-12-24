@@ -122,7 +122,7 @@ function Connected({
         <Featured meeting={featured} now={now} live={featured === live} />
       ) : null}
       <KinGoogleOffer state={state} />
-      <KinAgenda meetings={state.meetings} now={now} />
+      <KinAgenda meetings={state.meetings} now={now} canChange={state.access.events} />
       {state.error ? <div className="kin-cal-note is-error">{state.error}</div> : null}
     </>
   )

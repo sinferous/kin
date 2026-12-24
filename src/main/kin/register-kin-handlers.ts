@@ -14,8 +14,10 @@ import {
 } from './reminders/kin-reminder-service'
 import { KIN_CALENDAR_CHANNELS, type KinCalendarAction } from '../../shared/kin/kin-calendar-types'
 import {
+  changeKinEvent,
   getKinCalendarState,
   joinKinMeeting,
+  openKinEventPage,
   runKinCalendarAction,
   startKinCalendar
 } from './calendar/kin-calendar-service'
@@ -66,6 +68,10 @@ export function registerKinHandlers(): void {
     runKinCalendarAction(action)
   )
   ipcMain.handle(KIN_CALENDAR_CHANNELS.join, (_event, key: string) => joinKinMeeting(String(key)))
+  ipcMain.handle(KIN_CALENDAR_CHANNELS.openWeb, (_event, key: unknown) =>
+    openKinEventPage(String(key))
+  )
+  ipcMain.handle(KIN_CALENDAR_CHANNELS.change, (_event, change: unknown) => changeKinEvent(change))
   ipcMain.handle(KIN_REVIEW_CHANNELS.list, (event) => listKinReviewChecks(event.sender))
   ipcMain.handle(KIN_NIGHT_CHANNELS.load, () => loadKinNight())
   ipcMain.handle(KIN_NIGHT_CHANNELS.save, (_event, night: unknown) => saveKinNight(night))

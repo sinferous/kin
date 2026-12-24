@@ -23,6 +23,12 @@ export function openMeeting(meeting: KinMeeting | undefined): void {
   }
 }
 
+export function openEventPage(meeting: KinMeeting | undefined): void {
+  if (meeting?.webUrl) {
+    void shell.openExternal(meeting.webUrl)
+  }
+}
+
 /** `latest` finds the meeting again at click time, in case it moved or got a link since. */
 export function notifyMeeting(
   meeting: KinMeeting,

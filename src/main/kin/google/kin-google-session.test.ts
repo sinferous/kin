@@ -36,7 +36,6 @@ vi.mock('./kin-google-app-file', () => ({
 const APP = { clientId: 'kin-test.apps.googleusercontent.com', clientSecret: 'TEST-ONLY' }
 const EVENTS = 'https://www.googleapis.com/auth/calendar.events'
 const TASKS = 'https://www.googleapis.com/auth/tasks'
-const HOUR = 60 * 60_000
 
 let google: KinGoogleStandIn
 const file = (): string => path.join(folder.path, 'kin', 'google-calendar.bin')
@@ -73,15 +72,7 @@ beforeEach(async () => {
   process.env.KIN_GOOGLE_STAND_IN = google.url
   // The browser goes to Google's page, and Google sends it back to Kin.
   browser.open = (url) => fetch(url)
-  const soon = Date.now() + HOUR
-  google.events.set('standup', {
-    id: 'standup',
-    etag: '"v0"',
-    status: 'confirmed',
-    summary: 'Stand-up',
-    start: { dateTime: new Date(soon).toISOString() },
-    end: { dateTime: new Date(soon + HOUR / 2).toISOString() }
-  })
+  google.put('standup', Date.now() + 60 * 60_000, { summary: 'Stand-up' })
   send.mockClear()
 })
 afterEach(async () => {
@@ -219,6 +210,32 @@ describe('the Google sign-in', () => {
     expect(connected(state())).toMatchObject({ error: 'No connection to Google.' })
     expect(connected(state()).meetings).toHaveLength(1)
     await google.start()
+  })
+})
+
+describe('a change of an event', () => {
+  it('is in the list before the answer', async () => {
+    const { calendar, state } = await start()
+    await calendar.runKinCalendarAction('choose-app')
+    await vi.waitFor(() => expect(connected(state()).meetings).toHaveLength(1))
+    const titles = (): string[] => connected(state()).meetings.map((m) => m.title)
+    const [seen] = connected(state()).meetings
+    const change = {
+      type: 'change',
+      id: seen.id,
+      version: seen.version,
+      emailGuests: false,
+      input: { ...seen, title: 'Daily', location: '' }
+    }
+    // A refresh from before the change must not win.
+    void calendar.runKinCalendarAction('refresh')
+    expect(await calendar.changeKinEvent(change)).toEqual({ ok: true })
+    expect(titles()).toEqual(['Daily'])
+
+    google.put('standup', seen.startMs, { summary: 'Moved by Ana' })
+    const again = { ...change, input: { ...change.input, title: 'Weekly' } }
+    expect(await calendar.changeKinEvent(again)).toMatchObject({ ok: false, reason: 'changed' })
+    expect(titles()).toEqual(['Moved by Ana'])
   })
 })
 

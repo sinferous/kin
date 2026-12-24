@@ -1,5 +1,6 @@
-// Kin calendar: reads the primary Google Calendar for the rest of this month (plus the last 12 h,
-// so a meeting that is still running stays on the list).
+// Kin calendar: reads the primary Google Calendar up to the last day that Kin shows (plus the last
+// 12 h, so a meeting that is still running stays on the list).
+import { kinCalendarEnd } from '../../../shared/kin/kin-calendar-types'
 import { callKinGoogle, kinGoogleUrl, type KinGoogleToken } from '../google/kin-google-api'
 import type { GoogleEventLite } from './kin-calendar-schedule'
 
@@ -7,9 +8,9 @@ const LOOK_BACK_MS = 12 * 60 * 60 * 1000
 const PAGE_SIZE = 250
 // A month of events fits in a few pages; the cap keeps a broken token from looping forever.
 const MAX_PAGES = 10
-// Only the fields Kin shows; the answer stays small.
-const FIELDS =
-  'summary,nextPageToken,items(id,status,summary,location,hangoutLink,start,end,attendees(self,responseStatus),conferenceData/entryPoints(entryPointType,uri))'
+/** Only what Kin uses of an event; the answer stays small. */
+export const KIN_EVENT_FIELDS =
+  'id,status,summary,location,hangoutLink,htmlLink,start,end,attendees(self,responseStatus,resource),organizer(self),guestsCanModify,locked,eventType,recurringEventId,conferenceData/entryPoints(entryPointType,uri)'
 
 type EventsAnswer = {
   summary?: string
@@ -17,16 +18,7 @@ type EventsAnswer = {
   items?: GoogleEventLite[]
 }
 
-/** The end of the current month, local time. */
-export function endOfMonth(now: number): number {
-  const date = new Date(now)
-  return new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime()
-}
-
-/**
- * Events from 12 hours ago to the end of this month, all pages. Returns the account address when
- * Google gives it.
- */
+/** All pages. Returns the account address when Google gives it. */
 export async function fetchPrimaryEvents(
   token: KinGoogleToken,
   now: number
@@ -56,11 +48,11 @@ function fetchPage(
 ): Promise<EventsAnswer> {
   const url = kinGoogleUrl('calendar', 'calendars', 'primary', 'events')
   url.searchParams.set('timeMin', new Date(now - LOOK_BACK_MS).toISOString())
-  url.searchParams.set('timeMax', new Date(endOfMonth(now)).toISOString())
+  url.searchParams.set('timeMax', new Date(kinCalendarEnd(now)).toISOString())
   url.searchParams.set('singleEvents', 'true')
   url.searchParams.set('orderBy', 'startTime')
   url.searchParams.set('maxResults', String(PAGE_SIZE))
-  url.searchParams.set('fields', FIELDS)
+  url.searchParams.set('fields', `summary,nextPageToken,items(${KIN_EVENT_FIELDS})`)
   if (pageToken) {
     url.searchParams.set('pageToken', pageToken)
   }

@@ -22,6 +22,7 @@ type Account = {
   events: Map<string, StandInEvent>
   mails: StandInMail[]
   next: (name: string) => string
+  etag: () => string
 }
 
 // Google refuses a field that it does not know, so a typing error in Kin must not pass here.
@@ -139,11 +140,11 @@ export function answerCalendar(account: Account, call: StandInCall): StandInAnsw
     return refuse(412, 'conditionNotMet', 'Precondition Failed')
   }
   if (call.method === 'DELETE') {
-    account.events.set(id, { ...event, status: 'cancelled', etag: account.next('"v') })
+    account.events.set(id, { ...event, status: 'cancelled', etag: account.etag() })
     tellGuests(account, call, event)
     return { status: 204 }
   }
-  const next = { ...merge(event, call.body), id, etag: account.next('"v') } as StandInEvent
+  const next = { ...merge(event, call.body), id, etag: account.etag() } as StandInEvent
   const fault = timeFault(next)
   if (fault) {
     return fault
@@ -175,7 +176,7 @@ function insert(account: Account, call: StandInCall): StandInAnswer {
     eventType: 'default',
     htmlLink: `https://www.google.com/calendar/event?eid=${id}`
   }
-  const event = { ...merge(made, call.body), id, etag: account.next('"v') } as StandInEvent
+  const event = { ...merge(made, call.body), id, etag: account.etag() } as StandInEvent
   const fault = timeFault(event)
   if (fault) {
     return fault

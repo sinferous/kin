@@ -1,6 +1,8 @@
 // Kin calendar: pure rules (no Electron, no clock reads), so they can be tested.
 import {
   KIN_CALENDAR_ALERT_BEFORE_MS,
+  KIN_NO_TITLE,
+  type KinEventOwner,
   type KinMeeting
 } from '../../../shared/kin/kin-calendar-types'
 import { formatKinClock } from '../../../shared/kin/kin-time'
@@ -15,9 +17,16 @@ export type GoogleEventLite = {
   summary?: string
   location?: string
   hangoutLink?: string
+  htmlLink?: string
   start?: { dateTime?: string; date?: string }
   end?: { dateTime?: string; date?: string }
-  attendees?: { self?: boolean; responseStatus?: string }[]
+  attendees?: { self?: boolean; responseStatus?: string; resource?: boolean }[]
+  organizer?: { self?: boolean }
+  guestsCanModify?: boolean
+  /** A copy that Google does not let anybody change. */
+  locked?: boolean
+  eventType?: string
+  recurringEventId?: string
   conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
 }
 
@@ -32,6 +41,45 @@ function httpsUrl(value: string | undefined): string | null {
   }
 }
 
+/** A page of Google Calendar, and nothing else. */
+function googleCalendarUrl(value: string | undefined): string | null {
+  const url = httpsUrl(value)
+  return url && ['www.google.com', 'calendar.google.com'].includes(new URL(url).host) ? url : null
+}
+
+/** The times of an event in ms. The end of an all-day event is the start of the day after it. */
+export function eventTimes({ start, end }: GoogleEventLite): { startMs: number; endMs: number } {
+  const startMs = Date.parse(start?.dateTime ?? `${start?.date ?? ''}T00:00:00`)
+  const endMs = Date.parse(end?.dateTime ?? `${end?.date ?? ''}T00:00:00`)
+  return { startMs, endMs: Number.isFinite(endMs) ? endMs : startMs }
+}
+
+/** The other people; a meeting room is not one. */
+export function guestCount(item: GoogleEventLite): number {
+  return (item.attendees ?? []).filter((each) => !each.self && !each.resource).length
+}
+
+/** What the user sees of an event, to find out if it is still the same. */
+export function eventVersion(item: GoogleEventLite): string {
+  const { startMs, endMs } = eventTimes(item)
+  const allDay = !item.start?.dateTime
+  return JSON.stringify([
+    item.summary?.trim() ?? '',
+    item.location?.trim() ?? '',
+    startMs,
+    endMs,
+    allDay,
+    guestCount(item)
+  ])
+}
+
+function ownerOf(item: GoogleEventLite): KinEventOwner {
+  if (item.locked || (item.eventType ?? 'default') !== 'default') {
+    return 'google'
+  }
+  return !item.organizer || item.organizer.self ? 'you' : 'other'
+}
+
 /** Google's events into Kin's meetings: no cancelled ones, none you declined, sorted by start. */
 export function toMeetings(items: readonly GoogleEventLite[]): KinMeeting[] {
   const meetings: KinMeeting[] = []
@@ -42,21 +90,27 @@ export function toMeetings(items: readonly GoogleEventLite[]): KinMeeting[] {
     if (item.attendees?.some((a) => a.self && a.responseStatus === 'declined')) {
       continue
     }
-    const allDay = !item.start?.dateTime
-    const startMs = Date.parse(item.start?.dateTime ?? `${item.start?.date ?? ''}T00:00:00`)
-    const endMs = Date.parse(item.end?.dateTime ?? `${item.end?.date ?? ''}T00:00:00`)
+    const { startMs, endMs } = eventTimes(item)
     if (!Number.isFinite(startMs)) {
       continue
     }
     const video = item.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')
+    const owner = ownerOf(item)
     meetings.push({
       key: `${item.id}|${startMs}`,
-      title: item.summary?.trim() || '(No title)',
+      id: item.id,
+      version: eventVersion(item),
+      title: item.summary?.trim() || KIN_NO_TITLE,
       startMs,
-      endMs: Number.isFinite(endMs) ? endMs : startMs,
-      allDay,
+      endMs,
+      allDay: !item.start?.dateTime,
       joinUrl: httpsUrl(item.hangoutLink) ?? httpsUrl(video?.uri),
-      location: item.location?.trim() || null
+      webUrl: googleCalendarUrl(item.htmlLink),
+      location: item.location?.trim() || null,
+      owner,
+      canChange: owner === 'you' || (owner === 'other' && item.guestsCanModify === true),
+      repeats: item.recurringEventId !== undefined,
+      guests: guestCount(item)
     })
   }
   return meetings.sort((a, b) => a.startMs - b.startMs)

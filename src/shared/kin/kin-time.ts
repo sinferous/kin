@@ -10,6 +10,13 @@ export function kinClockParts(at: number | Date): { time: string; period: 'AM' |
   }
 }
 
+/** The local day as "2026-12-24", as Google and date fields write it. */
+export function kinDateText(at: number): string {
+  const date = new Date(at)
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 export function formatKinClock(at: number | Date): string {
   const { time, period } = kinClockParts(at)
   return `${time} ${period}`

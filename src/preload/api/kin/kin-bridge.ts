@@ -12,7 +12,9 @@ import {
 import {
   KIN_CALENDAR_CHANNELS,
   type KinCalendarAction,
-  type KinCalendarState
+  type KinCalendarState,
+  type KinEventChange,
+  type KinEventResult
 } from '../../../shared/kin/kin-calendar-types'
 import { KIN_PLAYER_CHANNELS, type KinVideoResult } from '../../../shared/kin/kin-player-types'
 import {
@@ -87,7 +89,10 @@ export const kinApi = {
         ipcRenderer.removeListener(KIN_CALENDAR_CHANNELS.update, handler)
       }
     },
-    join: (key: string): Promise<void> => ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.join, key)
+    join: (key: string): Promise<void> => ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.join, key),
+    openWeb: (key: string): Promise<void> => ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.openWeb, key),
+    change: (change: KinEventChange): Promise<KinEventResult> =>
+      ipcRenderer.invoke(KIN_CALENDAR_CHANNELS.change, change)
   },
   player: {
     search: (query: string, partition: string): Promise<KinVideoResult[]> =>
