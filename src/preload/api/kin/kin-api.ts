@@ -23,6 +23,7 @@ import type { KinPiperSound, KinPiperState } from '../../../shared/kin/kin-piper
 import type { KinReviewCheck } from '../../../shared/kin/kin-review'
 import type { KinNight, KinNightRam } from '../../../shared/kin/kin-night-queue'
 import type { KinAway } from '../../../shared/kin/kin-away'
+import type { KinUpdateFolderChoice, KinUpdateState } from '../../../shared/kin/kin-update-types'
 import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
@@ -104,6 +105,16 @@ export type KinApi = {
     /** The user put the card away. */
     close: () => Promise<void>
     onUpdate: (listener: (away: KinAway | null) => void) => () => void
+  }
+  update: {
+    state: () => Promise<KinUpdateState>
+    onUpdate: (listener: (state: KinUpdateState) => void) => () => void
+    /** Copies and checks the new installer. True: the next `app.restart()` starts it. */
+    prepare: () => Promise<boolean>
+    /** The restart did not happen: Kin stays open and shows the reason. */
+    cancel: (reason: string) => Promise<void>
+    /** Where Kin looks for new installers. */
+    folder: (choice: KinUpdateFolderChoice) => Promise<void>
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

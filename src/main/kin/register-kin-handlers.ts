@@ -43,6 +43,14 @@ import { kinNightRam, loadKinNight, saveKinNight } from './night/kin-night-servi
 import { KIN_AWAY_CHANNELS } from '../../shared/kin/kin-away'
 import { closeKinAway, loadKinAway, startKinAway } from './away/kin-away-service'
 import { startKinNotch } from './notch/kin-notch-service'
+import { KIN_UPDATE_CHANNELS, type KinUpdateFolderChoice } from '../../shared/kin/kin-update-types'
+import {
+  cancelKinUpdate,
+  chooseKinUpdateFolder,
+  getKinUpdate,
+  prepareKinUpdate,
+  startKinUpdates
+} from './update/kin-update-service'
 import { KIN_PIPER_CHANNELS } from '../../shared/kin/kin-piper-types'
 import { getKinPiperState, installKinPiperVoice, sayWithKinPiper } from './voice/kin-piper-service'
 import { KIN_VOICE_CHANNELS } from '../../shared/kin/kin-voice-types'
@@ -90,6 +98,14 @@ export function registerKinHandlers(): void {
   ipcMain.handle(KIN_NIGHT_CHANNELS.ram, () => kinNightRam())
   ipcMain.handle(KIN_AWAY_CHANNELS.load, (event) => loadKinAway(event.sender))
   ipcMain.handle(KIN_AWAY_CHANNELS.close, () => closeKinAway())
+  ipcMain.handle(KIN_UPDATE_CHANNELS.state, (event) => getKinUpdate(event.sender))
+  ipcMain.handle(KIN_UPDATE_CHANNELS.prepare, () => prepareKinUpdate())
+  ipcMain.handle(KIN_UPDATE_CHANNELS.cancel, (_event, reason: unknown) =>
+    cancelKinUpdate(String(reason))
+  )
+  ipcMain.handle(KIN_UPDATE_CHANNELS.folder, (_event, choice: KinUpdateFolderChoice) =>
+    chooseKinUpdateFolder(choice)
+  )
   ipcMain.handle(KIN_VOICE_CHANNELS.settings, () => getKinVoiceStatus())
   ipcMain.handle(KIN_VOICE_CHANNELS.change, (_event, change: unknown) => changeKinVoice(change))
   ipcMain.handle(KIN_VOICE_CHANNELS.pickFolder, () => pickKinVoiceFolder())
@@ -105,6 +121,7 @@ export function registerKinHandlers(): void {
     startKinTasks()
     startKinAway()
     startKinNotch()
+    startKinUpdates()
     startKinVoice()
   })
 }

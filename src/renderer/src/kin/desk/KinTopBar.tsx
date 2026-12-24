@@ -41,6 +41,7 @@ import { useKinReviewStore } from '../review/kin-review-store'
 import { useKinReviewWatch } from '../review/use-kin-review'
 import { useKinNightWatch } from '../night/use-kin-night'
 import { useKinAwayStore, useKinAwayWatch } from '../morning/kin-away-store'
+import { KinUpdatePill } from '../update/KinUpdatePill'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -209,6 +210,7 @@ export function KinTopBar(): React.JSX.Element {
           </KinHint>
         </nav>
         <div className="kin-topbar-right">
+          <KinUpdatePill />
           <button
             type="button"
             className="kin-search"

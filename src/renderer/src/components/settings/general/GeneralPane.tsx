@@ -5,8 +5,7 @@ import { useAppStore } from '../../../store/index'
 import { CliSection } from '../cli/install/CliSection'
 import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSection'
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
-import { GeneralSupportStarAction } from './GeneralSupportSection'
-import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
+import { KinUpdateSettings } from '../../../kin/update/KinUpdateSettings'
 import {
   GeneralWorkspaceSettingsSection,
   useNestWorkspacesSetting
@@ -282,9 +281,8 @@ function GeneralRootSettings({
           wslCapabilitiesLoading={wslCapabilitiesLoading}
         />
       ) : null}
-      {aboutMatches ? (
-        <GeneralUpdateSettingsSection headerAction={<GeneralSupportStarAction />} />
-      ) : null}
+      {/* Kin: updates come from the user's own build folder, not from upstream. */}
+      {aboutMatches ? <KinUpdateSettings /> : null}
     </>
   )
 }

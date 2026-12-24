@@ -8,6 +8,7 @@ import {
 } from 'electron'
 import { isNativeBrowserPopupWindow } from '../../browser/guest-lifecycle/popups/presentation/native-browser-popup-windows'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
+import { KIN_UPDATES_DISABLED } from '../../../shared/kin/kin-flags'
 import type { AppMenuQuitHandlers } from '../../menu/app-menu-quit-item'
 import type { createWebContentsTimedFlag } from './web-contents-timed-flag'
 import { recordCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/crash-breadcrumb-store'
@@ -218,6 +219,12 @@ export async function quitAfterRendererStoppedAllSessions(
 }
 
 export function runUserInitiatedUpdateCheck(options?: UpdateCheckOptions): void {
+  // Kin: its own updates come from the build folder. Settings shows what is there.
+  if (KIN_UPDATES_DISABLED) {
+    void import('../../kin/update/kin-update-service').then((kin) => kin.lookForKinUpdate())
+    openSettingsFromSystemMenu()
+    return
+  }
   void ensureAutoUpdaterConfigured()
     .then(() => loadUpdaterService())
     .then((updaterService) => updaterService.checkForUpdatesFromMenu(options))

@@ -106,7 +106,6 @@ const {
 const { assertNotDarkBuild } = require('./dark-build-switches.cjs')
 const {
   applyWindowsInstallerArchiveFilter,
-  getWindowsInstallerArtifactName,
   getWindowsUpdateChannelPublishOptions
 } = require('./windows-package-architecture.cjs')
 
@@ -136,6 +135,8 @@ const {
   thinMacFatResourceBinaries
 } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
 const { generateNodeCompileCache } = require('./scripts/generate-node-compile-cache.cjs')
+// Kin: the facts of each build, for the one-click update.
+const { writeKinBuild, writeKinRelease } = require('./scripts/kin/kin-build-info.cjs')
 
 // Dev channels need release bundle ID/signature/notarization so Squirrel.Mac accepts updates and macOS retains app identity.
 const isMacHourly = process.env.ORCA_MAC_HOURLY === '1'
@@ -474,6 +475,7 @@ module.exports = {
     'out/mobile-web/**',
     'resources/**'
   ],
+  afterAllArtifactBuild: writeKinRelease, // Kin
   artifactBuildCompleted: ({ file, arch }) => {
     if (file.endsWith('.AppImage')) {
       verifyStaticAppImagePackage(file, arch)
@@ -576,6 +578,7 @@ module.exports = {
     if (!existsSync(resourcesDir)) {
       throw new Error(`Missing packaged resources directory: ${resourcesDir}`)
     }
+    writeKinBuild(resourcesDir, context.outDir) // Kin
     // FpmTarget replaces this with deb/rpm while building those artifacts from the shared app tree.
     if (context.electronPlatformName === 'linux') {
       writeFileSync(join(resourcesDir, 'package-type'), 'AppImage')

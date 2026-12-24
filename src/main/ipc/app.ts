@@ -269,6 +269,13 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
   ipcMain.handle('app:quit', (event) => handleAppQuitRequest(event, () => options.onQuit?.()))
 
   ipcMain.handle('app:restart', async () => {
+    // Kin: after "Update and restart" the installer runs from here on, and it starts Kin again.
+    const { startKinInstaller } = await import('../kin/update/kin-update-start')
+    if (await startKinInstaller()) {
+      await runBeforeRelaunchCleanup(options.onBeforeRelaunch)
+      setTimeout(quitProcess, 150)
+      return
+    }
     // Normal quit flushes daemon checkpoints and telemetry.
     await runBeforeRelaunchCleanup(options.onBeforeRelaunch)
     await announceRuntimeRelaunch()

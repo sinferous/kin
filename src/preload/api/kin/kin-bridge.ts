@@ -47,6 +47,11 @@ import {
   type KinNightRam
 } from '../../../shared/kin/kin-night-queue'
 import { KIN_AWAY_CHANNELS, type KinAway } from '../../../shared/kin/kin-away'
+import {
+  KIN_UPDATE_CHANNELS,
+  type KinUpdateFolderChoice,
+  type KinUpdateState
+} from '../../../shared/kin/kin-update-types'
 import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
@@ -163,6 +168,19 @@ export const kinApi = {
       ipcRenderer.on(KIN_AWAY_CHANNELS.update, handler)
       return () => ipcRenderer.removeListener(KIN_AWAY_CHANNELS.update, handler)
     }
+  },
+  update: {
+    state: (): Promise<KinUpdateState> => ipcRenderer.invoke(KIN_UPDATE_CHANNELS.state),
+    onUpdate: (listener: (state: KinUpdateState) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, state: KinUpdateState): void => listener(state)
+      ipcRenderer.on(KIN_UPDATE_CHANNELS.update, handler)
+      return () => ipcRenderer.removeListener(KIN_UPDATE_CHANNELS.update, handler)
+    },
+    prepare: (): Promise<boolean> => ipcRenderer.invoke(KIN_UPDATE_CHANNELS.prepare),
+    cancel: (reason: string): Promise<void> =>
+      ipcRenderer.invoke(KIN_UPDATE_CHANNELS.cancel, reason),
+    folder: (choice: KinUpdateFolderChoice): Promise<void> =>
+      ipcRenderer.invoke(KIN_UPDATE_CHANNELS.folder, choice)
   },
   tv: {
     watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),

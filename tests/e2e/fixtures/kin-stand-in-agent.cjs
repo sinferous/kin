@@ -1,12 +1,28 @@
 // Kin: a stand-in for an agent in a terminal. It uses no tokens. It takes a pasted task and reports
-// its state as Claude's hooks do. "say:<text>" answers with the text, "ask-permission" waits.
+// its state as Claude's hooks do. "say:<text>" answers with the text, "ask-permission" waits, and
+// "slow:<seconds>" works that long.
 const { randomUUID } = require('node:crypto')
+const { readFileSync } = require('node:fs')
 const http = require('node:http')
 
 const { env } = process
 const sessionId = randomUUID()
 
+/** Kin has a new port after a restart. The real hooks read it from this file each time too. */
+function hookAddress() {
+  const address = { port: env.ORCA_AGENT_HOOK_PORT, key: env.ORCA_AGENT_HOOK_TOKEN ?? '' }
+  try {
+    const lines = readFileSync(env.ORCA_AGENT_HOOK_ENDPOINT, 'utf8')
+    address.port = /HOOK_PORT=(\d+)/.exec(lines)?.[1] ?? address.port
+    address.key = /HOOK_TOKEN=(\S+)/.exec(lines)?.[1] ?? address.key
+  } catch {
+    // Without the file, the first address is the only one.
+  }
+  return address
+}
+
 function report(event) {
+  const { port, key } = hookAddress()
   const body = new URLSearchParams({
     paneKey: env.ORCA_PANE_KEY ?? '',
     tabId: env.ORCA_TAB_ID ?? '',
@@ -20,13 +36,13 @@ function report(event) {
     const request = http.request(
       {
         host: '127.0.0.1',
-        port: env.ORCA_AGENT_HOOK_PORT,
+        port,
         path: '/hook/claude',
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Content-Length': Buffer.byteLength(body),
-          'X-Orca-Agent-Hook-Token': env.ORCA_AGENT_HOOK_TOKEN ?? ''
+          'X-Orca-Agent-Hook-Token': key
         }
       },
       (response) => {
@@ -41,7 +57,8 @@ function report(event) {
 
 async function work(task) {
   await report({ hook_event_name: 'UserPromptSubmit', prompt: task })
-  await new Promise((resolve) => setTimeout(resolve, 1000))
+  const seconds = Number(/slow:(\d+)/.exec(task)?.[1] ?? 1)
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
   if (task.includes('ask-permission')) {
     await report({
       hook_event_name: 'PermissionRequest',
