@@ -1,9 +1,9 @@
-// Kin calendar: the person picks their Google "Desktop app" OAuth file (a small JSON download).
+// Kin: the person picks their Google "Desktop app" OAuth file (a small JSON download).
 import { readFileSync, statSync } from 'node:fs'
 import { app, BrowserWindow, dialog } from 'electron'
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
-import type { KinGoogleApp } from './kin-calendar-auth'
-import { parseGoogleClientFile } from './kin-calendar-schedule'
+import type { KinGoogleApp } from './kin-google-auth'
+import { parseGoogleClientFile } from './kin-google-client-file'
 
 const MAX_APP_FILE_BYTES = 64 * 1024
 

@@ -1,5 +1,6 @@
-// Kin feature (c1): Google Calendar meeting alerts, shared by main, preload and renderer.
-// Kin reads the primary calendar only (scope calendar.readonly) and never writes to it.
+// Kin feature (c1): Google Calendar, shared by main, preload and renderer.
+// Kin reads the primary calendar only.
+import type { KinGoogleSession } from './kin-google-types'
 
 export type KinMeeting = {
   /** Google's event id plus its start, so a moved meeting counts as new. */
@@ -14,21 +15,13 @@ export type KinMeeting = {
 }
 
 export type KinCalendarState =
-  /** Windows can't encrypt the sign-in on this PC, so Kin won't keep one. */
-  | { status: 'unsupported' }
-  /** `hasApp`: a Google app file is saved, so only the sign-in is missing. */
-  | { status: 'disconnected'; hasApp: boolean; error: string | null }
-  | { status: 'signing-in' }
-  | {
-      status: 'connected'
-      email: string | null
+  | Exclude<KinGoogleSession, { status: 'connected' }>
+  | (Extract<KinGoogleSession, { status: 'connected' }> & {
       meetings: KinMeeting[]
       lastSyncAt: number | null
       /** The last refresh failed; the list shown is the one before. */
       error: string | null
-    }
-  /** Google ended the sign-in (revoked, or the app was removed). */
-  | { status: 'reconnect'; email: string | null; reason: string }
+    })
 
 export type KinCalendarAction = 'connect' | 'choose-app' | 'cancel' | 'disconnect' | 'refresh'
 

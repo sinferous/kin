@@ -912,6 +912,25 @@ button.kin-brand:focus-visible {
   flex: 1;
 }
 
+/* What a new Google sign-in would bring; the calendar works without it. */
+.kin-offer {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.kin-offer .is-error {
+  color: var(--destructive);
+}
+.kin-offer-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 /* ---------- Status bar: usage and CPU/RAM chips ---------- */
 /* One calm line: dim labels and reset times, bright numbers, thin bars. */
 .kin-usage-chip {

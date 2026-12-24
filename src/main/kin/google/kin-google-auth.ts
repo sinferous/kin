@@ -1,39 +1,37 @@
-// Kin calendar: Google sign-in for a desktop app (loopback redirect + PKCE), and token refresh.
-// Only Google's own endpoints are called. The person brings their own Google app file.
+// Kin: Google sign-in for a desktop app (loopback redirect + PKCE), and token refresh.
+// The person brings their own Google app file.
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { shell } from 'electron'
+import type { KinGoogleAccess } from '../../../shared/kin/kin-google-types'
+import { kinGoogleUrl, postKinGoogleForm } from './kin-google-api'
 
-const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
-const TOKEN_URL = 'https://oauth2.googleapis.com/token'
-const REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
-/** Read-only events: Kin never changes the calendar. */
-export const KIN_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly'
+/** Read and change events. A sign-in from before Kin could change them has only `.readonly`. */
+export const KIN_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+export const KIN_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks'
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000
-const HTTP_TIMEOUT_MS = 20_000
 
 export type KinGoogleApp = { clientId: string; clientSecret: string }
-export type KinAccessToken = { token: string; expiresAt: number }
+/** `scope`: what the user allowed, as Google lists it. */
+export type KinAccessToken = { token: string; expiresAt: number; scope: string }
 
 /** Google refused the saved sign-in (revoked, expired, or the app was deleted). */
 export class KinSignInEnded extends Error {}
+
+const ASKED = `${KIN_EVENTS_SCOPE} ${KIN_TASKS_SCOPE}`
 
 const base64url = (bytes: Buffer): string => bytes.toString('base64url')
 
 const DONE_PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kin</title></head>
 <body style="font:16px system-ui;margin:20vh auto;max-width:420px;text-align:center;color:#14181F">
-<p><b>Kin is connected to your calendar.</b></p><p>You can close this tab.</p></body></html>`
+<p><b>Kin is connected to Google.</b></p><p>You can close this tab.</p></body></html>`
 const FAILED_PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kin</title></head>
 <body style="font:16px system-ui;margin:20vh auto;max-width:420px;text-align:center;color:#14181F">
 <p><b>Kin did not get access.</b></p><p>Close this tab and try again in Kin.</p></body></html>`
 
-async function postForm(url: string, form: Record<string, string>): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form).toString(),
-    signal: AbortSignal.timeout(HTTP_TIMEOUT_MS)
-  })
+export function kinGoogleAccess(scope: string): KinGoogleAccess {
+  const allowed = scope.split(' ')
+  return { events: allowed.includes(KIN_EVENTS_SCOPE), tasks: allowed.includes(KIN_TASKS_SCOPE) }
 }
 
 type TokenAnswer = {
@@ -45,14 +43,15 @@ type TokenAnswer = {
   error_description?: string
 }
 
-function tokenOf(answer: TokenAnswer): KinAccessToken {
+function tokenOf(answer: TokenAnswer, scope: string): KinAccessToken {
   if (!answer.access_token) {
     throw new Error('Google sent no access token.')
   }
   return {
     token: answer.access_token,
     // A minute early, so a call never starts with a token about to end.
-    expiresAt: Date.now() + Math.max(60, (answer.expires_in ?? 3600) - 60) * 1000
+    expiresAt: Date.now() + Math.max(60, (answer.expires_in ?? 3600) - 60) * 1000,
+    scope: answer.scope ?? scope
   }
 }
 
@@ -120,11 +119,12 @@ export async function signInToGoogle(
             return
           }
           redirectUri = `http://127.0.0.1:${address.port}`
-          const auth = new URL(AUTH_URL)
+          const auth = kinGoogleUrl('auth')
           auth.searchParams.set('client_id', app.clientId)
           auth.searchParams.set('redirect_uri', redirectUri)
           auth.searchParams.set('response_type', 'code')
-          auth.searchParams.set('scope', KIN_CALENDAR_SCOPE)
+          // Google gives a desktop app no way to ask for more later, so ask for both at once.
+          auth.searchParams.set('scope', ASKED)
           auth.searchParams.set('code_challenge', challenge)
           auth.searchParams.set('code_challenge_method', 'S256')
           auth.searchParams.set('state', state)
@@ -136,7 +136,7 @@ export async function signInToGoogle(
       }
     )
     closeServer()
-    const response = await postForm(TOKEN_URL, {
+    const response = await postKinGoogleForm('token', {
       client_id: app.clientId,
       client_secret: app.clientSecret,
       code,
@@ -155,21 +155,27 @@ export async function signInToGoogle(
         'Google sent no lasting sign-in. Remove Kin at myaccount.google.com, then connect again.'
       )
     }
-    if (answer.scope && !answer.scope.split(' ').includes(KIN_CALENDAR_SCOPE)) {
+    const access = tokenOf(answer, ASKED)
+    // In the browser each access has its own tick. Kin works without the tasks.
+    if (!kinGoogleAccess(access.scope).events) {
       throw new Error('Calendar access was not ticked in the browser. Connect again and allow it.')
     }
-    return { refreshToken: answer.refresh_token, access: tokenOf(answer) }
+    return { refreshToken: answer.refresh_token, access }
   } finally {
     closeServer()
   }
 }
 
-/** A fresh access token from the saved sign-in. Throws KinSignInEnded when Google ended it. */
+/**
+ * A fresh access token from the saved sign-in, which had `scope`. Throws KinSignInEnded when Google
+ * ended it.
+ */
 export async function refreshGoogleAccess(
   app: KinGoogleApp,
-  refreshToken: string
+  refreshToken: string,
+  scope: string
 ): Promise<KinAccessToken> {
-  const response = await postForm(TOKEN_URL, {
+  const response = await postKinGoogleForm('token', {
     client_id: app.clientId,
     client_secret: app.clientSecret,
     refresh_token: refreshToken,
@@ -190,13 +196,13 @@ export async function refreshGoogleAccess(
     }
     throw new Error(`Google refused a token refresh (${answer.error ?? response.status}).`)
   }
-  return tokenOf(answer)
+  return tokenOf(answer, scope)
 }
 
 /** Best effort: tells Google to forget the sign-in. */
 export async function revokeGoogleSignIn(refreshToken: string): Promise<void> {
   try {
-    await postForm(REVOKE_URL, { token: refreshToken })
+    await postKinGoogleForm('revoke', { token: refreshToken })
   } catch {
     // Offline: the local copy is deleted anyway.
   }

@@ -19,6 +19,7 @@ import {
   runKinCalendarAction,
   startKinCalendar
 } from './calendar/kin-calendar-service'
+import { startKinGoogleSession } from './google/kin-google-session'
 import { KIN_PLAYER_CHANNELS } from '../../shared/kin/kin-player-types'
 import { searchKinVideos } from './player/kin-youtube-search'
 import { KIN_TV_CHANNELS } from '../../shared/kin/kin-tv-types'
@@ -81,6 +82,7 @@ export function registerKinHandlers(): void {
   ipcMain.on(KIN_VOICE_CHANNELS.talking, onKinVoiceTalking)
   void app.whenReady().then(() => {
     startKinReminders()
+    startKinGoogleSession()
     startKinCalendar()
     startKinAway()
     startKinNotch()

@@ -3,7 +3,6 @@ import {
   describeMeetingAlert,
   dueMeetingAlerts,
   nextMeetingAlertAt,
-  parseGoogleClientFile,
   recentAlertKeys,
   toMeetings
 } from './kin-calendar-schedule'
@@ -93,22 +92,5 @@ describe('alerts', () => {
     const text = describeMeetingAlert({ meeting: m, late: false }, T0)
     expect(text.title).toBe('Meeting a')
     expect(text.body).toMatch(/^In 10 min · .* · click to join$/)
-  })
-})
-
-describe('parseGoogleClientFile', () => {
-  it('accepts a desktop app file', () => {
-    const file = JSON.stringify({
-      installed: { client_id: '123-abc.apps.googleusercontent.com', client_secret: 'TEST-ONLY' }
-    })
-    expect(parseGoogleClientFile(file)).toMatchObject({
-      ok: true,
-      clientId: '123-abc.apps.googleusercontent.com'
-    })
-  })
-
-  it('explains a web client and junk', () => {
-    expect(parseGoogleClientFile(JSON.stringify({ web: {} }))).toMatchObject({ ok: false })
-    expect(parseGoogleClientFile('nope')).toMatchObject({ ok: false })
   })
 })

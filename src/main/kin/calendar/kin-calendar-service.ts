@@ -7,14 +7,15 @@ import {
   type KinCalendarState,
   type KinMeeting
 } from '../../../shared/kin/kin-calendar-types'
-import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import {
-  KinSignInEnded,
-  refreshGoogleAccess,
-  revokeGoogleSignIn,
-  signInToGoogle,
-  type KinAccessToken
-} from './kin-calendar-auth'
+  keepKinGoogleEmail,
+  kinGoogleSession,
+  kinGoogleToken,
+  onKinGoogle,
+  runKinGoogleAction,
+  type KinGoogleEvent
+} from '../google/kin-google-session'
+import { readKinJson, writeKinJson } from '../kin-json-file'
 import {
   describeMeetingAlert,
   dueMeetingAlerts,
@@ -22,31 +23,19 @@ import {
   recentAlertKeys,
   toMeetings
 } from './kin-calendar-schedule'
-import { pickGoogleAppFile } from './kin-calendar-app-file'
 import { fetchPrimaryEvents } from './kin-calendar-google'
 import { notifyMeeting, openMeeting } from './kin-calendar-notify'
-import {
-  canEncrypt,
-  deleteCalendarSecrets,
-  loadCalendarSecrets,
-  loadFiredAlerts,
-  saveCalendarSecrets,
-  saveFiredAlerts,
-  type KinCalendarSecrets
-} from './kin-calendar-store'
 
 const POLL_MS = 5 * 60 * 1000
 const MAX_TIMER_MS = 60 * 1000
+const FIRED_FILE = 'calendar-alerts.json'
 
-let secrets: KinCalendarSecrets | null = null
-let access: KinAccessToken | null = null
 let meetings: KinMeeting[] = []
 let lastSyncAt: number | null = null
 let syncError: string | null = null
-let connectError: string | null = null
-let endedReason: string | null = null
-let signIn: AbortController | null = null
 let syncing: Promise<void> | null = null
+/** Counts the sign-ins, so an answer for the one before is dropped. */
+let account = 0
 let fired = new Set<string>()
 let alertTimer: NodeJS.Timeout | null = null
 let pollTimer: NodeJS.Timeout | null = null
@@ -54,19 +43,10 @@ let started = false
 const subscribers = new Set<number>()
 
 function currentState(): KinCalendarState {
-  if (!canEncrypt()) {
-    return { status: 'unsupported' }
-  }
-  if (signIn) {
-    return { status: 'signing-in' }
-  }
-  if (secrets && endedReason) {
-    return { status: 'reconnect', email: secrets.email, reason: endedReason }
-  }
-  if (secrets?.refreshToken) {
-    return { status: 'connected', email: secrets.email, meetings, lastSyncAt, error: syncError }
-  }
-  return { status: 'disconnected', hasApp: secrets !== null, error: connectError }
+  const session = kinGoogleSession()
+  return session.status === 'connected'
+    ? { ...session, meetings, lastSyncAt, error: syncError }
+    : session
 }
 
 function broadcast(): void {
@@ -81,6 +61,21 @@ function broadcast(): void {
   }
 }
 
+function loadFired(): Set<string> {
+  const saved = readKinJson(FIRED_FILE) as { fired?: unknown } | null
+  return new Set(
+    Array.isArray(saved?.fired) ? saved.fired.filter((key) => typeof key === 'string') : []
+  )
+}
+
+function saveFired(): void {
+  try {
+    writeKinJson(FIRED_FILE, { fired: [...fired] })
+  } catch (error) {
+    console.warn('[kin-calendar] could not save shown alerts:', error)
+  }
+}
+
 function alertTick(): void {
   alertTimer = null
   const now = Date.now()
@@ -92,7 +87,7 @@ function alertTick(): void {
       fired.add(alert.meeting.key)
     }
     fired = recentAlertKeys(fired, now)
-    saveFiredAlerts([...fired])
+    saveFired()
   }
   scheduleAlerts()
 }
@@ -102,7 +97,7 @@ function scheduleAlerts(): void {
     clearTimeout(alertTimer)
     alertTimer = null
   }
-  if (!started || !secrets?.refreshToken || endedReason) {
+  if (!started || kinGoogleSession().status !== 'connected') {
     return
   }
   const next = nextMeetingAlertAt(meetings, fired, Date.now())
@@ -112,164 +107,62 @@ function scheduleAlerts(): void {
   alertTimer = setTimeout(alertTick, Math.max(0, Math.min(next - Date.now(), MAX_TIMER_MS)))
 }
 
-function persistSecrets(): void {
-  if (secrets) {
-    saveCalendarSecrets(secrets)
+async function readCalendar(): Promise<void> {
+  const reader = account
+  try {
+    const now = Date.now()
+    const answer = await fetchPrimaryEvents(kinGoogleToken, now)
+    if (reader !== account) {
+      return
+    }
+    meetings = toMeetings(answer.items)
+    lastSyncAt = now
+    syncError = null
+    keepKinGoogleEmail(answer.email)
+  } catch (error) {
+    // When Google ended the sign-in, the session tells the user that.
+    if (reader === account && kinGoogleSession().status === 'connected') {
+      syncError = (error as Error).message
+    }
   }
-}
-
-async function accessToken(renew: boolean): Promise<string> {
-  if (!secrets?.refreshToken) {
-    throw new Error('Not connected.')
-  }
-  if (!renew && access && access.expiresAt > Date.now()) {
-    return access.token
-  }
-  access = await refreshGoogleAccess(secrets.app, secrets.refreshToken)
-  return access.token
 }
 
 async function syncNow(): Promise<void> {
-  if (syncing) {
-    return syncing
-  }
-  if (!secrets?.refreshToken || endedReason) {
+  if (kinGoogleSession().status !== 'connected') {
     return
   }
-  syncing = (async () => {
-    try {
-      const now = Date.now()
-      const answer = await fetchPrimaryEvents(accessToken, now)
-      meetings = toMeetings(answer.items)
-      lastSyncAt = now
-      syncError = null
-      if (answer.email && secrets && secrets.email !== answer.email) {
-        secrets = { ...secrets, email: answer.email }
-        persistSecrets()
+  if (!syncing) {
+    const run = readCalendar().finally(() => {
+      if (syncing === run) {
+        syncing = null
       }
-    } catch (error) {
-      if (error instanceof KinSignInEnded) {
-        endedReason = error.message
-        access = null
-      } else {
-        syncError = (error as Error).message
-      }
-    } finally {
-      syncing = null
       broadcast()
       scheduleAlerts()
-    }
-  })()
+    })
+    syncing = run
+  }
   return syncing
 }
 
-function startPolling(): void {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-  }
-  pollTimer = setInterval(() => void syncNow(), POLL_MS)
-}
-
-async function connect(): Promise<void> {
-  if (!secrets || signIn) {
-    return
-  }
-  const controller = new AbortController()
-  signIn = controller
-  connectError = null
-  broadcast()
-  try {
-    const result = await signInToGoogle(secrets.app, controller.signal)
-    secrets = { ...secrets, refreshToken: result.refreshToken }
-    access = result.access
-    endedReason = null
+function onGoogle(event: KinGoogleEvent): void {
+  if (event !== 'changed') {
+    account += 1
+    syncing = null
     syncError = null
-    persistSecrets()
-    signIn = null
-    getTrustedUIRendererWindow()?.focus()
-    broadcast()
-    await syncNow()
-  } catch (error) {
-    if (!controller.signal.aborted) {
-      connectError = (error as Error).message
-      if (endedReason && secrets) {
-        endedReason = (error as Error).message
-      }
-    }
-  } finally {
-    if (signIn === controller) {
-      signIn = null
-    }
-    broadcast()
   }
-}
-
-async function chooseApp(): Promise<void> {
-  const picked = await pickGoogleAppFile()
-  if (!picked || !picked.ok) {
-    connectError = picked?.message ?? connectError
-    broadcast()
-    return
+  if (event === 'out') {
+    meetings = []
+    lastSyncAt = null
   }
-  const sameApp = secrets?.app.clientId === picked.app.clientId
-  secrets = {
-    version: 1,
-    app: picked.app,
-    refreshToken: sameApp ? (secrets?.refreshToken ?? null) : null,
-    email: sameApp ? (secrets?.email ?? null) : null
-  }
-  access = null
-  endedReason = null
-  connectError = null
-  persistSecrets()
   broadcast()
-  await connect()
-}
-
-async function disconnect(): Promise<void> {
-  signIn?.abort()
-  const token = secrets?.refreshToken
-  secrets = null
-  access = null
-  meetings = []
-  lastSyncAt = null
-  syncError = null
-  endedReason = null
-  connectError = null
-  deleteCalendarSecrets()
   scheduleAlerts()
-  broadcast()
-  if (token) {
-    await revokeGoogleSignIn(token)
+  if (event === 'in') {
+    void syncNow()
   }
 }
 
 export async function runKinCalendarAction(action: KinCalendarAction): Promise<KinCalendarState> {
-  if (!canEncrypt()) {
-    return currentState()
-  }
-  try {
-    switch (action) {
-      case 'choose-app':
-        await chooseApp()
-        break
-      case 'connect':
-        void connect()
-        break
-      case 'cancel':
-        signIn?.abort()
-        break
-      case 'disconnect':
-        await disconnect()
-        break
-      case 'refresh':
-        await syncNow()
-        break
-    }
-  } catch (error) {
-    connectError = (error as Error).message
-    broadcast()
-  }
+  await (action === 'refresh' ? syncNow() : runKinGoogleAction(action))
   return currentState()
 }
 
@@ -281,12 +174,12 @@ export function getKinCalendarState(sender: Electron.WebContents): KinCalendarSt
   return currentState()
 }
 
-/** The renderer asks by key; only a link Google gave for a known meeting is opened. */
 /** A click on a meeting alert in Kin Notch: same as a click on its toast. */
 export function openKinMeeting(key: string): void {
   openMeeting(meetings.find((m) => m.key === key))
 }
 
+/** The renderer asks by key; only a link Google gave for a known meeting is opened. */
 export function joinKinMeeting(key: string): void {
   const meeting = meetings.find((m) => m.key === key)
   if (meeting?.joinUrl) {
@@ -294,15 +187,15 @@ export function joinKinMeeting(key: string): void {
   }
 }
 
-/** Call once when the app is ready. */
+/** Call once when the app is ready, after the Google session. */
 export function startKinCalendar(): void {
   if (started) {
     return
   }
   started = true
-  secrets = loadCalendarSecrets()
-  fired = new Set(loadFiredAlerts())
-  startPolling()
+  onKinGoogle(onGoogle)
+  fired = loadFired()
+  pollTimer = setInterval(() => void syncNow(), POLL_MS)
   // Let the window appear first, then read the calendar.
   setTimeout(() => void syncNow(), 3000)
   const wake = (): void => void syncNow()
@@ -310,7 +203,6 @@ export function startKinCalendar(): void {
   powerMonitor.on('unlock-screen', wake)
   app.once('will-quit', () => {
     started = false
-    signIn?.abort()
     if (alertTimer) {
       clearTimeout(alertTimer)
       alertTimer = null
