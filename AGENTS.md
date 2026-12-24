@@ -1,8 +1,54 @@
 # Install Kin (start here)
 
-Kin is a personal Windows build of Orca (stablyai/orca, MIT licence, see `LICENSE`). This private repo is a squashed snapshot of the `kin` branch: one commit, no upstream history. Kin's own notes are in [`KIN.md`](KIN.md).
+Kin is a personal build of Orca (stablyai/orca, MIT licence, see `LICENSE`) for Windows and for Macs with Apple Silicon. This repo is a snapshot of the `kin` branch without the upstream history. Kin's own notes are in [`KIN.md`](KIN.md).
 
-Companion app: **Kin Notch**, private repo `sinferous/kin-notch`, which has its own `AGENTS.md`. Install Kin first. The notch reads a local feed that Kin starts, so without Kin it shows only music.
+Companion app: **Kin Notch**, repo `sinferous/kin-notch`. It reads a local feed that Kin starts, so without Kin it shows only music.
+
+- On a **Mac**, follow "Install or update on a Mac". It takes a few minutes and builds nothing.
+- On **Windows**, follow "Install on Windows". It builds Kin from this repo.
+
+# Install or update on a Mac
+
+For Apple Silicon (M1 or later) and macOS 13.4 or later. No GitHub account, administrator password or developer tools are necessary. The same steps update Kin. The data of the user stays.
+
+1. Tell the user, and wait for a yes: "Kin and Kin Notch have no paid Apple signature, so macOS can not check who made them. The script compares each download with its published checksum, removes the download mark of macOS, and copies both apps to /Applications."
+2. Get the script and read it before you run it:
+
+   ```bash
+   curl -fsSL -o /tmp/install-mac.sh https://raw.githubusercontent.com/sinferous/kin/main/install-mac.sh
+   cat /tmp/install-mac.sh
+   ```
+
+3. If Kin is open, ask the user to quit it (Cmd+Q). The script never closes Kin. Do not run the script from a terminal in Kin.
+4. Run it. It installs and opens both apps. `kin` or `notch` after the name installs only that app.
+
+   ```bash
+   bash /tmp/install-mac.sh
+   ```
+
+   If it prints `STOPPED:`, tell the user the reason. Do not go around a wrong checksum.
+
+5. Tell the user what macOS asks for, because only the user can allow it:
+   - **Microphone**, the first time that they talk to Kin.
+   - **Keychain** ("Kin wants to use your confidential information"): Always Allow. Kin keeps the Google sign-in there.
+   - **Automation**, for Kin Notch: control of Spotify, Music, Chrome or Safari. For music in a browser, also turn on "Allow JavaScript from Apple Events" in the browser.
+   - After an update, macOS can ask again.
+
+**Done when:**
+
+- The script prints `DONE`, and `/Applications/Kin.app` and `/Applications/Kin Notch.app` exist.
+- The Kin window opens with the Kin top bar and the Today column, and a black pill shows at the top centre of the screen.
+- While Kin runs, `~/Library/Application Support/Kin/notch-feed.json` exists. Check only that it exists. Never print or copy it: it holds a secret.
+
+**Then, for the voice:** Kin Settings, Voice: turn on Voice, choose a speech model, and download Piper. Ctrl+Shift+Space talks to the last chat from each app.
+
+**Not on a Mac:** Kin itself does not show what is playing; the notch does, without covers, and without next or previous for browser tabs. There is no update button in Kin; run these steps again. The notch does not hide for fullscreen apps.
+
+**Uninstall:** quit both apps and move them from Applications to the Bin. In System Settings, General, Login Items, remove Kin Notch. The data is in `~/Library/Application Support/Kin`; delete it only if the user asks.
+
+**To make a new Mac release** (owner only): `gh workflow run kin-mac-build.yml -R sinferous/kin`. The run tests, builds, installs and starts Kin on a GitHub Mac. Then publish the two files of the artifact `Kin-arm64-dmg` in a release that is not a pre-release: the script always takes the latest one.
+
+# Install on Windows
 
 ## Rules for the installing agent
 
@@ -63,24 +109,6 @@ pnpm: run `npm install -g pnpm@12.18.0`. On Windows, `corepack enable` fails wit
 - The Kin window opens with the Kin top bar and the Today column.
 - While Kin runs, `Test-Path "$env:LOCALAPPDATA\Kin\notch-feed.json"` is `True`. Check that it exists only; never print it.
 
-
-## Install Kin on Mac (Apple Silicon, unsigned)
-
-Kin on Mac has no now-playing feature (Windows only) and no Kin Notch (Windows only). The rest runs. The build runs on a GitHub Mac machine; no Mac tools are needed on your side except `gh`.
-
-Cost: a private repo bills Mac minutes at 10x. One build takes about 20 to 40 minutes. Start one run at a time.
-
-1. Check that Actions is on for the repo (it is off by default in this pack: `gh api repos/sinferous/kin/actions/permissions -q .enabled`). If `false`, turn it on: `gh api -X PUT repos/sinferous/kin/actions/permissions -F enabled=true`.
-2. Start the build: `gh workflow run kin-mac-build.yml -R sinferous/kin`
-3. Watch it: `gh run watch -R sinferous/kin` (pick the run).
-4. Download the dmg: `gh run download -R sinferous/kin -n Kin-arm64-dmg -D ~/Downloads/kin-mac`
-5. Open the dmg and drag Kin to Applications.
-6. The app is unsigned, so macOS blocks the first start. Run `xattr -dr com.apple.quarantine /Applications/Kin.app`, then open Kin. Or right-click Kin, choose Open, then Open again.
-7. Done when: the Kin window opens with the top bar and the Today column.
-
-Uninstall: drag Kin from Applications to the Bin. Data stays in `~/Library/Application Support/Kin`; delete it only if asked.
-
-The Mac build only works from `.github/workflows/kin-mac-build.yml`. This pack removed Orca's own workflows, because they ran on a timer in a private repo and used up minutes. Do the same on the next snapshot.
 
 ## Optional
 

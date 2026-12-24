@@ -1,7 +1,8 @@
 name: Kin Mac build
 
-# Manual only. Builds an unsigned Apple Silicon Kin-arm64.dmg and keeps it as a run artifact.
-# No secrets are used. Mac runner minutes count 10x on a private repo: start one run at a time.
+# Manual only. Tests Kin on a Mac, builds an unsigned Apple Silicon Kin-arm64.dmg, installs it with
+# install-mac.sh, starts it, and keeps the dmg, its checksum and pictures as run artifacts.
+# No secrets are used. Start one run at a time.
 
 on:
   workflow_dispatch:
@@ -42,6 +43,9 @@ jobs:
       - name: Install mobile dependencies (the build bundles the mobile web app)
         run: pnpm -C mobile install --frozen-lockfile
 
+      - name: Run the Kin tests on a Mac
+        run: node node_modules/vitest/vitest.mjs run --config config/vitest.config.ts src/main/kin src/shared/kin src/renderer/src/kin config/scripts/kin
+
       - name: Build the app
         run: pnpm run build:desktop
 
@@ -56,13 +60,39 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg --arm64 --publish never
 
-      - name: Show what was built
-        run: ls -la dist
+      - name: Name the dmg and write its checksum
+        run: |
+          mkdir -p release
+          mv dist/*.dmg release/Kin-arm64.dmg
+          cd release
+          shasum -a 256 Kin-arm64.dmg > Kin-arm64.dmg.sha256
+          ls -la . && cat Kin-arm64.dmg.sha256
 
       - name: Upload the dmg
         uses: actions/upload-artifact@v4
         with:
           name: Kin-arm64-dmg
-          path: dist/*.dmg
+          path: release/*
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Install it with the install script
+        run: KIN_URL="file://$PWD/release" bash install-mac.sh kin
+
+      - name: Start the installed Kin and check it
+        timeout-minutes: 8
+        run: |
+          sleep 10
+          pkill -f '^/Applications/Kin.app/Contents/MacOS/Kin' || true
+          sleep 5
+          codesign -dv /Applications/Kin.app 2>&1 | grep -E 'Identifier|Signature'
+          node config/scripts/kin/check-mac-app.mjs mac-check
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kin-mac-check
+          path: mac-check
+          if-no-files-found: ignore
           retention-days: 7

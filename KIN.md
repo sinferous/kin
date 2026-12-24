@@ -1,6 +1,6 @@
 # Kin
 
-Kin is a personal build of Orca (stablyai/orca, MIT) for one Windows PC. Local only.
+Kin is a personal build of Orca (stablyai/orca, MIT) for Windows and Apple Silicon.
 The `kin` branch holds every Kin change; `main` mirrors upstream.
 
 ## Run and check
@@ -109,7 +109,7 @@ Pushes to `upstream` are blocked (`git remote -v` shows a disabled push URL). Ki
 
 ## Mac
 
-Kin builds for Mac (Apple Silicon, unsigned) through `.github/workflows/kin-mac-build.yml`; steps are in `AGENTS.md`. On Mac, now playing (`kin-media-service.ts` returns `unsupported`) and the notch are off: both are Windows-only.
+`install-mac.sh` installs the newest releases of Kin and Kin Notch on Apple Silicon; the steps for an agent are in `AGENTS.md`. `.github/workflows/kin-mac-build.yml` tests and builds the disk image, installs it on a clean Mac and starts it (`config/scripts/kin/check-mac-app.mjs`). On a Mac, now playing (`kin-media-service.ts` returns `unsupported`) and the one-click update are off. Piper works there too, with its own engine file.
 
 ## Kin Notch (`J:\Work\kin-notch`, separate app)
 
@@ -130,7 +130,7 @@ Talk to the last chat from any app, and hear Kin. Speech is recognized and spoke
 - `src/main/kin/voice/`: the system-wide keys (`Ctrl+Shift+Space` talks, `Ctrl+Shift+Alt+Space` reads aloud, Esc only while Kin listens), settings in `userData/kin/voice.json`, names from note folders (file names only), and the small window that shows the state when no notch is connected.
 - `src/renderer/src/kin/voice/`: `kin-voice-session.ts` (one spoken message), `kin-voice-chat.ts` (finds the chat, puts the words in it, sends), `kin-talker.ts` (when Kin speaks), `kin-talk-chats.ts` (chat states and the full last answer), `kin-talk-voice.ts` (the sound), `KinVoiceSettings.tsx`.
 - `src/shared/kin/`: `kin-voice-hold.ts` (words that are never sent by voice alone: `go`, `approved`, guard codes), `kin-voice-names.ts` (spells names right), `kin-talk-text.ts` (what of an answer is spoken; never codes, keys or passwords), `kin-talk-updates.ts` (the short lines).
-- Piper is the talk-back voice. Kin does not contain it: Settings, Voice downloads the engine (`sherpa-onnx` 1.13.8) and the voice (76 MB together) to `userData/kin/piper`. `kin-piper-install.ts` checks the size and the SHA-256. Until then, and on other systems than Windows x64, Kin uses a voice of the system. `kin-piper-worker-entry.ts` runs in its own process, which ends after 1 minute of silence.
+- Piper is the talk-back voice. Kin does not contain it: Settings, Voice downloads the engine (`sherpa-onnx` 1.13.8) and the voice (76 MB together) to `userData/kin/piper`. `kin-piper-install.ts` checks the size and the SHA-256. Until then, and on systems other than Windows x64 and Apple Silicon, Kin uses a voice of the system. `kin-piper-worker-entry.ts` runs in its own process, which ends after 1 minute of silence.
 - Licences: the voice `en_US-hfc_female-medium` is CC BY-NC-SA 4.0 (not for commercial use), and the engine contains espeak-ng (GPL). Do not add these files to the repository or to an installer.
 - The notch gets the state as the SSE event `voice`.
 
