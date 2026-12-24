@@ -1,0 +1,74 @@
+name: Kin checks
+
+# Manual only. Runs the Kin checks on a Windows machine of GitHub, so that no test window, pop-up or
+# key press disturbs the person at the PC. No secrets are used.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kin-checks
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Types, lint and unit tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps: &setup
+      - name: Allow long paths
+        run: git config --global core.longpaths true
+
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Install Bun and pnpm
+        shell: bash
+        run: npm install -g bun@$(tr -d '[:space:]' < config/.bun-version) pnpm@12.18.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Types
+        if: github.job == 'code'
+        run: pnpm run typecheck
+
+      - name: Lint
+        if: github.job == 'code' && !cancelled()
+        run: pnpm exec oxlint src/main/kin src/shared/kin src/renderer/src/kin tests/e2e/kin
+
+      - name: Unit tests
+        if: github.job == 'code' && !cancelled()
+        run: node node_modules/vitest/vitest.mjs run --config config/vitest.config.ts src/main/kin src/shared/kin src/renderer/src/kin config/scripts/kin
+
+      - name: Screen tests
+        if: github.job == 'screens'
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+        run: npx playwright test --config tests/playwright.config.ts --project=electron-headless tests/e2e/kin --workers 1 --reporter=list
+
+      - name: Upload the pictures
+        if: github.job == 'screens' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kin-screen-tests
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  screens:
+    name: Screen tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps: *setup
