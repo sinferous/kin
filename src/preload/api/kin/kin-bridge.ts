@@ -33,6 +33,11 @@ import {
   type KinPiperState
 } from '../../../shared/kin/kin-piper-types'
 import { KIN_REVIEW_CHANNELS, type KinReviewCheck } from '../../../shared/kin/kin-review'
+import {
+  KIN_NIGHT_CHANNELS,
+  type KinNight,
+  type KinNightRam
+} from '../../../shared/kin/kin-night-queue'
 import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
@@ -118,6 +123,11 @@ export const kinApi = {
         ipcRenderer.removeListener(KIN_REVIEW_CHANNELS.update, handler)
       }
     }
+  },
+  night: {
+    load: (): Promise<KinNight> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.load),
+    save: (night: KinNight): Promise<void> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.save, night),
+    ram: (): Promise<KinNightRam | null> => ipcRenderer.invoke(KIN_NIGHT_CHANNELS.ram)
   },
   tv: {
     watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),

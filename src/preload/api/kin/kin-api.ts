@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/kin/kin-voice-types'
 import type { KinPiperSound, KinPiperState } from '../../../shared/kin/kin-piper-types'
 import type { KinReviewCheck } from '../../../shared/kin/kin-review'
+import type { KinNight, KinNightRam } from '../../../shared/kin/kin-night-queue'
 import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
@@ -63,6 +64,14 @@ export type KinApi = {
     /** The designs and videos that Iris checked. */
     list: () => Promise<KinReviewCheck[]>
     onUpdate: (listener: (checks: KinReviewCheck[]) => void) => () => void
+  }
+  night: {
+    /** The night queue as the last window left it. */
+    load: () => Promise<KinNight>
+    /** Writes the queue, and keeps the PC awake while it runs. */
+    save: (night: KinNight) => Promise<void>
+    /** Null when the free memory says nothing on this device. */
+    ram: () => Promise<KinNightRam | null>
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

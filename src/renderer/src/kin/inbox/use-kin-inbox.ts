@@ -22,6 +22,10 @@ const answers = new Map<string, string>()
 const reading = new Set<string>()
 let queue: Promise<void> = Promise.resolve()
 
+function turnOf(key: string, entry: AgentStatusEntry): string {
+  return `${key}|${entry.stateStartedAt}`
+}
+
 /** The title that the user sees on the chat's tab. */
 function tabTitle(state: AppState, key: string, entry: AgentStatusEntry): string | undefined {
   const id = chatPaneKeySessionId(key) ?? parsePaneKey(key)?.tabId
@@ -44,33 +48,45 @@ export function kinChatNameOf(state: AppState, key: string): string | null {
     : null
 }
 
-function chatsOf(state: AppState): KinInboxChat[] {
-  const chats: KinInboxChat[] = []
-  for (const [key, entry] of state.agentStatusByPaneKey) {
-    // A helper reports to its own chat, not to you.
-    if (entry.orchestration?.parentPaneKey) {
-      continue
-    }
-    const turn = `${key}|${entry.stateStartedAt}`
-    const outcome = entry.mainAgent?.outcome
-    const done = entry.state === 'done'
-    if (done && !answers.has(turn)) {
-      loadAnswer(key, turn)
-    }
-    chats.push({
-      key,
-      name: inboxName(kinWorkspaceName(state, entry.worktreeId), tabTitle(state, key, entry)),
-      state: entry.state,
-      since: entry.stateStartedAt,
-      // The first line of a structured chat is not enough to know what it asks.
-      message: answers.get(turn) ?? (chatPaneKeySessionId(key) ? '' : kinRowAnswer(entry)),
-      prompt: entry.interactivePrompt,
-      tool: entry.toolName,
-      old: entry.restoredUnconfirmed,
-      quiet: entry.interrupted || entry.sessionBoundary || outcome === 'cancellation'
-    })
+function chatOf(state: AppState, key: string, entry: AgentStatusEntry): KinInboxChat {
+  const turn = turnOf(key, entry)
+  if (entry.state === 'done' && !answers.has(turn)) {
+    loadAnswer(key, turn)
   }
-  return chats
+  return {
+    key,
+    name: inboxName(kinWorkspaceName(state, entry.worktreeId), tabTitle(state, key, entry)),
+    state: entry.state,
+    since: entry.stateStartedAt,
+    // The first line of a structured chat is not enough to know what it asks.
+    message: answers.get(turn) ?? (chatPaneKeySessionId(key) ? '' : kinRowAnswer(entry)),
+    prompt: entry.interactivePrompt,
+    tool: entry.toolName,
+    old: entry.restoredUnconfirmed,
+    quiet: entry.interrupted || entry.sessionBoundary || entry.mainAgent?.outcome === 'cancellation'
+  }
+}
+
+function chatsOf(state: AppState): KinInboxChat[] {
+  return (
+    [...state.agentStatusByPaneKey]
+      // A helper reports to its own chat, not to you.
+      .filter(([, entry]) => !entry.orchestration?.parentPaneKey)
+      .map(([key, entry]) => chatOf(state, key, entry))
+  )
+}
+
+/** What the chat asks the user, or null. Undefined while Kin still reads its last message. */
+export function kinChatAsks(key: string): string | null | undefined {
+  const state = useAppStore.getState()
+  const entry = state.agentStatusByPaneKey.get(key)
+  if (!entry) {
+    return null
+  }
+  const row = kinInboxRow(chatOf(state, key, entry), Date.now())
+  return entry.state === 'done' && !answers.has(turnOf(key, entry))
+    ? undefined
+    : (row?.line ?? null)
 }
 
 /** One at a time: many chats can be done at the start. */

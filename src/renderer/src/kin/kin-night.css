@@ -1,0 +1,294 @@
+/* Kin night queue: the tab "Tonight" of the panel "For you". */
+.kin-night {
+  --kin-night-done: #1c8a5a;
+  --kin-night-stuck: #c2410c;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kin-night-head {
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+}
+.kin-night-head .kin-inbox-big {
+  padding: 26px 0 20px;
+}
+.kin-night-head .kin-btn {
+  min-width: 92px;
+  height: 36px;
+}
+.kin-night-none {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+/* One part for each task of this night. The colour says how it went. */
+.kin-night-bar {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  height: 8px;
+  margin: 0 24px 12px;
+}
+.kin-night-bar i {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.kin-night-bar .is-running {
+  background: var(--primary);
+  animation: kin-night-works 1.6s ease-in-out infinite alternate;
+}
+.kin-night-bar .is-done {
+  background: var(--kin-night-done);
+}
+.kin-night-bar .is-stuck {
+  background: var(--kin-night-stuck);
+}
+.kin-night-bar .is-failed {
+  background: var(--destructive);
+}
+@keyframes kin-night-works {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kin-night-bar .is-running {
+    animation: none;
+  }
+}
+.kin-night-rule,
+.kin-night-hold {
+  min-height: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 24px 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+.kin-night-hold {
+  font-weight: 500;
+  color: var(--kin-night-stuck);
+}
+.dark .kin-night-hold {
+  color: #f0925c;
+}
+.kin-night-max {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--foreground);
+}
+.kin-night-max b {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 600;
+}
+.kin-night-max button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.kin-night-max button:hover:not(:disabled) {
+  background: var(--card);
+}
+.kin-night-max button:disabled {
+  opacity: 0.35;
+}
+
+.kin-night-field {
+  flex: none;
+  margin: 0 16px;
+  padding: 6px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  background: var(--card);
+}
+.kin-night-field:focus-within {
+  border-color: var(--ring);
+}
+.kin-night-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: 180px;
+  field-sizing: content;
+  resize: none;
+  padding: 5px 8px;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--foreground);
+}
+.kin-night-field-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kin-night-place {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+}
+.kin-night-place select {
+  min-width: 0;
+  max-width: 240px;
+  height: 32px;
+  text-overflow: ellipsis;
+  background: var(--card);
+  outline: none;
+  font-size: 13px;
+  color: var(--foreground);
+  color-scheme: inherit;
+}
+.kin-night-place select:focus-visible {
+  text-decoration: underline;
+}
+
+.kin-night-lists {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 24px;
+}
+.kin-night-lists ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kin-night-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+ul + .kin-night-heading {
+  padding-top: 20px;
+}
+.kin-night-heading h2 {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.kin-night-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 8px 12px 12px;
+  border-radius: 12px;
+  background: var(--secondary);
+}
+.kin-night-row.is-editing {
+  display: block;
+  padding: 0;
+}
+.kin-night-row.is-editing .kin-night-field {
+  margin: 0;
+}
+.kin-night-mark {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.kin-night-row:not(.is-queued) .kin-night-mark {
+  color: #fff;
+}
+.kin-night-row.is-running .kin-night-mark {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.kin-night-row.is-done .kin-night-mark {
+  background: var(--kin-night-done);
+}
+.kin-night-row.is-stuck .kin-night-mark {
+  background: var(--kin-night-stuck);
+}
+.kin-night-row.is-failed .kin-night-mark {
+  background: var(--destructive);
+}
+.kin-night-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding-top: 2px;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.kin-night-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+.kin-night-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kin-night-more {
+  display: flex;
+  gap: 16px;
+}
+.kin-night-more button,
+.kin-night-heading button {
+  height: 26px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+.kin-night-more button {
+  margin-top: 4px;
+  color: var(--foreground);
+}
+.kin-night-more button:hover,
+.kin-night-heading button:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+.kin-night-tools {
+  display: flex;
+  margin-top: -3px;
+  opacity: 0;
+}
+.kin-night-row:hover .kin-night-tools,
+.kin-night-row:focus-within .kin-night-tools {
+  opacity: 1;
+}
+.kin-night-tools .kin-icon-btn:disabled {
+  opacity: 0.3;
+}

@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useKinNow } from '../use-kin-now'
+import { KinNightTray } from '../night/KinNightTray'
+import { useKinNightStore } from '../night/kin-night-store'
 import { KinReviewNav, KinReviewTray } from '../review/KinReviewTray'
 import { useKinReviewStore } from '../review/kin-review-store'
 import { KinInboxRowView } from './KinInboxRow'
@@ -20,6 +22,9 @@ function OpenPanel(): React.JSX.Element {
   const close = useKinInboxStore((s) => s.close)
   const setTab = useKinInboxStore((s) => s.setTab)
   const reviews = useKinReviewStore((s) => s.items)
+  const tonight = useKinNightStore(
+    (s) => s.night.tasks.filter((t) => t.state === 'queued' || t.state === 'running').length
+  )
   const now = useKinNow(30_000)
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -39,13 +44,15 @@ function OpenPanel(): React.JSX.Element {
   }, [rows, reviews])
   const tabs: { id: KinInboxTab; label: string; count: number }[] = [
     { id: 'waiting', label: 'Waiting', count: rows.length },
-    { id: 'review', label: 'Review', count: reviews.length }
+    { id: 'review', label: 'Review', count: reviews.length },
+    { id: 'night', label: 'Tonight', count: tonight }
   ]
   return (
     <aside
       ref={panelRef}
       className={cn('kin-inbox', tab === 'review' && reviews.length > 0 && 'is-review')}
       aria-label="For you"
+      data-orca-scrollbars="sleek"
       tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) {
@@ -66,7 +73,13 @@ function OpenPanel(): React.JSX.Element {
               onClick={() => setTab(t.id)}
             >
               {t.label}
-              {t.count > 0 ? <span className="kin-inbox-count tabular-nums">{t.count}</span> : null}
+              {t.count > 0 ? (
+                <span
+                  className={cn('kin-inbox-count tabular-nums', t.id === 'night' && 'is-quiet')}
+                >
+                  {t.count}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -91,6 +104,8 @@ function OpenPanel(): React.JSX.Element {
         ) : (
           <Empty title="Nobody waits for you" text="Questions, plans and safety codes come here." />
         )
+      ) : tab === 'night' ? (
+        <KinNightTray now={now} />
       ) : reviews.length > 0 ? (
         <KinReviewTray now={now} />
       ) : (

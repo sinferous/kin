@@ -5,7 +5,7 @@ import type { KinInboxRow } from '../../../../shared/kin/kin-inbox-rows'
 const DISMISSED_KEY = 'kin.inbox.dismissed'
 const MAX_DISMISSED = 200
 
-export type KinInboxTab = 'waiting' | 'review'
+export type KinInboxTab = 'waiting' | 'review' | 'night'
 
 function readDismissed(): ReadonlySet<string> {
   try {

@@ -39,6 +39,7 @@ import { useKinInboxStore } from '../inbox/kin-inbox-store'
 import { useKinInboxWatch } from '../inbox/use-kin-inbox'
 import { useKinReviewStore } from '../review/kin-review-store'
 import { useKinReviewWatch } from '../review/use-kin-review'
+import { useKinNightWatch } from '../night/use-kin-night'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -110,6 +111,7 @@ export function KinTopBar(): React.JSX.Element {
   useKinTalk()
   useKinInboxWatch()
   useKinReviewWatch()
+  useKinNightWatch()
   const inboxOpen = useKinInboxStore((s) => s.open)
   const questions = useKinInboxStore((s) => s.rows.length)
   const reviews = useKinReviewStore((s) => s.items.length)
