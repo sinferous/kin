@@ -1,12 +1,9 @@
 // Kin voice: a system-wide key as people read it, and the key they press as Electron reads it.
+import { kinKeyLabelFor } from '../../../../shared/kin/kin-key-label'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 
-/** "Control+Shift+Space" as "Ctrl+Shift+Space". A Mac keyboard says Option and Cmd. */
 export function kinKeyLabel(accelerator: string, platform = getShortcutPlatform()): string {
-  const label = accelerator.replace(/\bControl\b/g, 'Ctrl')
-  return platform === 'darwin'
-    ? label.replace(/\bAlt\b/g, 'Option').replace(/\bCommand\b/g, 'Cmd')
-    : label
+  return kinKeyLabelFor(accelerator, platform)
 }
 
 const NAMED: Record<string, string> = {

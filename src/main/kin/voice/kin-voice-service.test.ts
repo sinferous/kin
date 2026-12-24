@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { app } from 'electron'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Service from './kin-voice-service'
 import { KIN_VOICE_DEFAULTS, type KinVoiceState } from '../../../shared/kin/kin-voice-types'
 
@@ -9,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   leases: 0,
   notch: true,
   pill: [] as string[],
-  saved: [] as unknown[]
+  saved: [] as unknown[],
+  toasts: [] as { body: string }[]
 }))
 const contents = vi.hoisted(() => ({
   isDestroyed: () => false,
@@ -18,11 +20,13 @@ const contents = vi.hoisted(() => ({
 }))
 vi.mock('./kin-piper-service', () => ({ stopKinPiper: vi.fn(), warmKinPiper: vi.fn() }))
 vi.mock('electron', () => ({
-  app: { once: () => {} },
+  app: { once: () => {}, isPackaged: true },
   dialog: {},
   Notification: Object.assign(
-    vi.fn(() => ({ show: () => {} })),
-    { isSupported: () => false }
+    vi.fn(function (toast: { body: string }) {
+      return { show: () => void mocks.toasts.push(toast) }
+    }),
+    { isSupported: () => true }
   ),
   globalShortcut: {
     register: (key: string, press: () => void) =>
@@ -60,7 +64,12 @@ beforeEach(async () => {
   vi.resetModules()
   mocks.keys.clear()
   mocks.taken.clear()
-  mocks.sent.length = mocks.pill.length = mocks.saved.length = mocks.leases = 0
+  mocks.toasts.length =
+    mocks.sent.length =
+    mocks.pill.length =
+    mocks.saved.length =
+    mocks.leases =
+      0
   mocks.notch = true
   service = await import('./kin-voice-service')
 })
@@ -87,6 +96,31 @@ describe('voice keys', () => {
     mocks.taken.add(readKey)
     service.startKinVoice()
     expect(service.getKinVoiceStatus()).toMatchObject({ keyReady: true, readKeyReady: false })
+  })
+
+  it('warns once, with the key as on the keyboard', () => {
+    mocks.taken.add(key)
+    service.startKinVoice()
+    expect(mocks.toasts).toHaveLength(1)
+    expect(mocks.toasts[0].body).toMatch(/uses Ctrl\+Shift\+Space\./)
+  })
+
+  describe('in a screen test', () => {
+    beforeEach(() => {
+      Object.assign(app, { isPackaged: false })
+      vi.stubEnv('ORCA_E2E_USER_DATA_DIR', 'test')
+    })
+    afterEach(() => {
+      Object.assign(app, { isPackaged: true })
+      vi.unstubAllEnvs()
+    })
+
+    it('leaves the keys to the installed Kin, and shows no pop-up', () => {
+      mocks.taken.add(key)
+      service.startKinVoice()
+      expect(mocks.keys.size).toBe(0)
+      expect(mocks.toasts).toEqual([])
+    })
   })
 
   it('changes a key at once, and keeps the other', async () => {

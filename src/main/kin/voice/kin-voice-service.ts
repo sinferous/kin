@@ -13,8 +13,10 @@ import {
   type KinVoiceStatus
 } from '../../../shared/kin/kin-voice-types'
 import { KIN_PIPER_VOICE } from '../../../shared/kin/kin-piper-types'
+import { kinKeyLabelFor } from '../../../shared/kin/kin-key-label'
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import { rendererPublicationThrottle } from '../../window/visibility/renderer-publication-throttle'
+import { canKinNotify, isKinTestRun } from '../kin-test-run'
 import { sendKinNotchVoice } from '../notch/kin-notch-feed'
 import { stopKinPiper, warmKinPiper } from './kin-piper-service'
 import { refreshKinVoiceNames } from './kin-voice-dictionary'
@@ -199,12 +201,15 @@ export async function pickKinVoiceFolder(): Promise<KinVoiceStatus> {
 /** Call once when the app is ready. */
 export function startKinVoice(): void {
   settings = loadKinVoiceSettings()
-  keyReady = setGlobalKey('', settings.key, onKey)
-  readKeyReady = setGlobalKey('', settings.readKey, () => send('read'))
-  if (!keyReady && Notification.isSupported()) {
+  if (!isKinTestRun()) {
+    keyReady = setGlobalKey('', settings.key, onKey)
+    readKeyReady = setGlobalKey('', settings.readKey, () => send('read'))
+  }
+  // Kin from its source code runs beside the installed Kin, which has the key: nothing to repair.
+  if (!keyReady && app.isPackaged && canKinNotify()) {
     new Notification({
       title: 'Kin voice key is taken',
-      body: `Another app uses ${settings.key}. Pick a different key in Settings, Voice.`
+      body: `Another app uses ${kinKeyLabelFor(settings.key, process.platform)}. Pick a different key in Settings, Voice.`
     }).show()
   }
   void refreshNames()
