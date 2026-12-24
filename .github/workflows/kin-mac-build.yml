@@ -1,14 +1,27 @@
 name: Kin Mac build
 
-# Manual only. Tests Kin on a Mac, builds an unsigned Apple Silicon Kin-arm64.dmg, installs it with
-# install-mac.sh, starts it, and keeps the dmg, its checksum and pictures as run artifacts.
+# Manual only. Tests Kin on a Mac and builds an Apple Silicon Kin-arm64.dmg. The app has a local seal,
+# not an Apple Developer signature. A second, clean Mac installs it with install-mac.sh and starts it.
+# The dmg, its checksum and the pictures stay as run artifacts.
 # No secrets are used. Start one run at a time.
 
 on:
   workflow_dispatch:
+    inputs:
+      from_run:
+        description: Do not build. Check the dmg of this earlier run (its number).
+        required: false
+        type: string
+        default: ''
+      check_release:
+        description: Do not build. Check the published releases of Kin and Kin Notch with the public install line.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: kin-mac-build
@@ -16,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    if: inputs.from_run == '' && !inputs.check_release
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -55,10 +69,16 @@ jobs:
       - name: Prepare the Electron runtime
         run: pnpm run ensure:electron-runtime
 
-      - name: Package the unsigned dmg (arm64)
+      # The identity "-" seals the whole app without a certificate. Without the seal, macOS and
+      # install-mac.sh see the app as damaged.
+      - name: Package the dmg (arm64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg --arm64 --publish never
+        run: |
+          pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg --arm64 --publish never -c.mac.identity=-
+          codesign --verify --deep --verbose=2 dist/mac-arm64/Kin.app
+          codesign -dv dist/mac-arm64/Kin.app 2>&1 | tee seal.txt
+          grep -qx 'Identifier=local.kin.app' seal.txt
 
       - name: Name the dmg and write its checksum
         run: |
@@ -76,17 +96,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  check:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Get the dmg
+        if: ${{ !inputs.check_release }}
+        uses: actions/download-artifact@v8
+        with:
+          name: Kin-arm64-dmg
+          path: release
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+
       - name: Install it with the install script
+        if: ${{ !inputs.check_release }}
         run: KIN_URL="file://$PWD/release" bash install-mac.sh kin
 
+      - name: Install both published apps with the public install line
+        if: ${{ inputs.check_release }}
+        run: |
+          curl -fsSL -o /tmp/install-mac.sh https://raw.githubusercontent.com/sinferous/kin/main/install-mac.sh
+          bash /tmp/install-mac.sh
+          sleep 10
+          pgrep -fl '^/Applications/Kin Notch.app/Contents/MacOS/'
+
       - name: Start the installed Kin and check it
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           sleep 10
+          pgrep -fl '^/Applications/Kin.app/Contents/MacOS/Kin' || echo 'INFO  Kin did not stay open after the install'
+          mkdir -p mac-check "$RUNNER_TEMP/check"
+          screencapture -x mac-check/after-install.png || true
           pkill -f '^/Applications/Kin.app/Contents/MacOS/Kin' || true
           sleep 5
-          codesign -dv /Applications/Kin.app 2>&1 | grep -E 'Identifier|Signature'
-          node config/scripts/kin/check-mac-app.mjs mac-check
+          cp config/scripts/kin/check-mac-app.mjs "$RUNNER_TEMP/check/"
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/check" playwright-core@1.64.1
+          node "$RUNNER_TEMP/check/check-mac-app.mjs" mac-check
+
+      - name: Take a picture of the screen
+        if: always()
+        run: screencapture -x mac-check/screen-end.png || true
 
       - name: Upload the pictures
         if: always()
