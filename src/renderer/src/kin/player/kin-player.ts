@@ -264,6 +264,27 @@ export function muteKinPlayer(muted: boolean): void {
   set({ muted })
 }
 
+/** Lowers the video while Kin speaks, and puts it back after. A volume you change meanwhile stays. */
+export function quietKinPlayer(quiet: boolean): void {
+  if (!webview || !attached) {
+    return
+  }
+  void webview.executeJavaScript(quiet ? QUIET_SCRIPT : LOUD_SCRIPT).catch(() => {})
+}
+
+const QUIET_SCRIPT = `(() => {
+  const v = document.querySelector('#movie_player video') || document.querySelector('video')
+  if (!v || window.__kinQuiet) return
+  const low = v.volume * 0.25
+  window.__kinQuiet = { v, was: v.volume, low }
+  v.volume = low
+})()`
+const LOUD_SCRIPT = `(() => {
+  const q = window.__kinQuiet
+  window.__kinQuiet = null
+  if (q && Math.abs(q.v.volume - q.low) < 0.01) q.v.volume = q.was
+})()`
+
 /** Opens the video (from the same second) or the search big in a Browser pane. */
 export async function expandKinPlayer(): Promise<void> {
   let url = state.query ? kinSearchPageUrl(state.query) : 'https://www.youtube.com/'

@@ -20,6 +20,18 @@ import {
   type KinTvFrame,
   type KinTvTarget
 } from '../../../shared/kin/kin-tv-types'
+import {
+  KIN_VOICE_CHANNELS,
+  type KinVoiceAction,
+  type KinVoiceSettings,
+  type KinVoiceState,
+  type KinVoiceStatus
+} from '../../../shared/kin/kin-voice-types'
+import {
+  KIN_PIPER_CHANNELS,
+  type KinPiperSound,
+  type KinPiperState
+} from '../../../shared/kin/kin-piper-types'
 import { KIN_SYSTEM_CHANNELS, type KinSystemStats } from '../../../shared/kin/kin-system-stats'
 import type { PreloadApi } from '../../api-types'
 
@@ -76,6 +88,25 @@ export const kinApi = {
   },
   system: {
     sample: (): Promise<KinSystemStats> => ipcRenderer.invoke(KIN_SYSTEM_CHANNELS.sample)
+  },
+  voice: {
+    settings: (): Promise<KinVoiceStatus> => ipcRenderer.invoke(KIN_VOICE_CHANNELS.settings),
+    change: (change: Partial<KinVoiceSettings>): Promise<KinVoiceStatus> =>
+      ipcRenderer.invoke(KIN_VOICE_CHANNELS.change, change),
+    pickFolder: (): Promise<KinVoiceStatus> => ipcRenderer.invoke(KIN_VOICE_CHANNELS.pickFolder),
+    publish: (state: KinVoiceState): void => ipcRenderer.send(KIN_VOICE_CHANNELS.state, state),
+    talking: (on: boolean): void => ipcRenderer.send(KIN_VOICE_CHANNELS.talking, on),
+    piper: (): Promise<KinPiperState> => ipcRenderer.invoke(KIN_PIPER_CHANNELS.state),
+    installPiper: (): Promise<KinPiperState> => ipcRenderer.invoke(KIN_PIPER_CHANNELS.install),
+    piperSay: (sentence: string): Promise<KinPiperSound | null> =>
+      ipcRenderer.invoke(KIN_PIPER_CHANNELS.say, sentence),
+    onAction: (listener: (action: KinVoiceAction) => void): (() => void) => {
+      const handler = (_event: IpcRendererEvent, action: KinVoiceAction): void => listener(action)
+      ipcRenderer.on(KIN_VOICE_CHANNELS.action, handler)
+      return () => {
+        ipcRenderer.removeListener(KIN_VOICE_CHANNELS.action, handler)
+      }
+    }
   },
   tv: {
     watch: (): Promise<void> => ipcRenderer.invoke(KIN_TV_CHANNELS.watch),

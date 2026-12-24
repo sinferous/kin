@@ -1,7 +1,8 @@
 // Kin notch feed: a small local event stream for Kin Notch (a separate app, J:\Work\kin-notch).
 // 127.0.0.1 only, on a free port, with a random token made at each start. Port and token are in
 // %LOCALAPPDATA%\Kin\notch-feed.json, which only this Windows user can read.
-//   GET  /events  Server-sent events: `alert` (reminder or meeting) and `agent` (status line).
+//   GET  /events  Server-sent events: `alert` (reminder or meeting), `agent` (status line) and
+//                 `voice` (what Kin hears while the person talks to it).
 //   POST /open    {"what": "reminders" | "meeting" | "app", "key"?: string}: shows that in Kin.
 // Read-only otherwise: the notch can not change anything in Kin.
 import { randomBytes, timingSafeEqual } from 'node:crypto'
@@ -10,6 +11,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { app } from 'electron'
+import type { KinVoiceState } from '../../../shared/kin/kin-voice-types'
 
 export type KinNotchOpen = { what: 'reminders' | 'meeting' | 'app'; key?: string }
 export type KinNotchAlert = {
@@ -20,6 +22,8 @@ export type KinNotchAlert = {
 }
 
 const MAX_BODY = 1024
+/** The notch shows two lines and drops very long events. */
+const MAX_VOICE_TEXT = 300
 const clients = new Set<ServerResponse>()
 let server: Server | null = null
 let token = ''
@@ -114,6 +118,11 @@ export function sendKinNotchAlert(alert: KinNotchAlert): boolean {
 export function sendKinNotchAgent(agent: { state: string; text: string }): void {
   lastAgent = JSON.stringify(agent)
   send('agent', lastAgent)
+}
+
+/** Shows the voice state in the notch. False when no notch listens: show Kin's own pill instead. */
+export function sendKinNotchVoice(state: KinVoiceState): boolean {
+  return send('voice', JSON.stringify({ ...state, text: state.text.slice(-MAX_VOICE_TEXT) }))
 }
 
 export function startKinNotchFeed(onOpen: (open: KinNotchOpen) => void): void {

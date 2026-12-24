@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { useAudioCapture } from '@/components/dictation/use-audio-capture'
 import { DictationIndicator } from './DictationIndicator'
 import { captureInsertionTarget } from './dictation-insertion-target'
+import { takeKinVoiceTarget } from '@/kin/voice/kin-voice-words-target'
 import { captureDictationContext } from './dictation-context'
 import { dictationPillAnchorFor, type DictationPillAnchor } from './dictation-pill-anchor'
 import {
@@ -227,7 +228,8 @@ export function DictationController() {
       return
     }
     const isCurrent = (): boolean => sessionRef.current.run === run
-    const insertionTarget = captureInsertionTarget()
+    // Kin: talk from anywhere names its own target (src/renderer/src/kin/voice).
+    const insertionTarget = takeKinVoiceTarget() ?? captureInsertionTarget()
     const deliver = createDictationTranscriptDelivery(shouldHoldForCleanup())
     deliverRef.current = (text) => deliver(text, insertionTarget)
     const context = captureDictationContext()

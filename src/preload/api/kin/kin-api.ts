@@ -3,6 +3,13 @@ import type { KinCalendarAction, KinCalendarState } from '../../../shared/kin/ki
 import type { KinReminder, KinReminderChange } from '../../../shared/kin/kin-reminder-types'
 import type { KinVideoResult } from '../../../shared/kin/kin-player-types'
 import type { KinTvFrame, KinTvTarget } from '../../../shared/kin/kin-tv-types'
+import type {
+  KinVoiceAction,
+  KinVoiceSettings,
+  KinVoiceState,
+  KinVoiceStatus
+} from '../../../shared/kin/kin-voice-types'
+import type { KinPiperSound, KinPiperState } from '../../../shared/kin/kin-piper-types'
 import type { KinSystemStats } from '../../../shared/kin/kin-system-stats'
 
 // Kin: renderer API for Kin-only features.
@@ -34,6 +41,22 @@ export type KinApi = {
   system: {
     /** Whole-PC CPU and RAM use; CPU covers the time since the previous call. */
     sample: () => Promise<KinSystemStats>
+  }
+  voice: {
+    settings: () => Promise<KinVoiceStatus>
+    change: (change: Partial<KinVoiceSettings>) => Promise<KinVoiceStatus>
+    /** Asks for a folder of notes whose names the dictionary learns. */
+    pickFolder: () => Promise<KinVoiceStatus>
+    /** What the notch shows. */
+    publish: (state: KinVoiceState) => void
+    /** Kin speaks: the page is not slowed down meanwhile. */
+    talking: (on: boolean) => void
+    piper: () => Promise<KinPiperState>
+    /** Downloads the Piper voice; ends when it is ready or failed. */
+    installPiper: () => Promise<KinPiperState>
+    /** The sound of one sentence; null when Piper cannot make it. */
+    piperSay: (sentence: string) => Promise<KinPiperSound | null>
+    onAction: (listener: (action: KinVoiceAction) => void) => () => void
   }
   tv: {
     /** Start following the video playing in a Kin Browser tab. */

@@ -72,6 +72,10 @@ Merge conflicts can only happen in these. Keep each change small and marked with
 | `src/renderer/src/assets/main.css`                                                                                  | cobalt brand mark and focus ring                                                                                                  |
 | onboarding, help menu, settings logo, stats share card, mobile home slide                                           | Kin name and mark where the brand is drawn, not translated                                                                        |
 | `src/shared/settings/default-global-settings.ts`                                                                    | Bots off by default                                                                                                               |
+| `src/main/ipc/speech.ts`                                                                                            | adds the names from your notes to the dictation word list (Kin voice)                                                             |
+| `config/build-plugins/main-build-entry-points.ts`, `plain-node-entry-guard.ts`, `config/knip.json`                  | the process that makes the sound of the Piper voice                                                                               |
+| `src/renderer/src/components/dictation/DictationController.tsx`, `dictation-insertion-target.ts`                    | words of a Kin voice message go to the last chat, not to the focused field                                                        |
+| `src/renderer/src/components/settings/voice/VoicePane.tsx`                                                          | shows the Kin voice settings                                                                                                      |
 
 The list comes from `git diff --stat upstream/main..kin -- . ':!src/**/kin/**' ':!resources/kin/**'`. Run it after each merge and update this table.
 
@@ -96,13 +100,24 @@ Kin builds for Mac (Apple Silicon, unsigned) through `.github/workflows/kin-mac-
 
 The notch is a separate Tauri 2 app, not part of Kin's build. Kin's side is `src/main/kin/notch/`:
 
-- `kin-notch-feed.ts`: local feed on 127.0.0.1 (free port, new 32-byte token each start, file `%LOCALAPPDATA%\Kin\notch-feed.json`, removed on quit). `GET /events` (SSE `alert`, `agent`), `POST /open`. Refuses requests with an Origin header.
+- `kin-notch-feed.ts`: local feed on 127.0.0.1 (free port, new 32-byte token each start, file `%LOCALAPPDATA%\Kin\notch-feed.json`, removed on quit). `GET /events` (SSE `alert`, `agent`, `voice`), `POST /open`. Refuses requests with an Origin header.
 - `kin-notch-agents.ts` (+ test): turns per-pane agent status into one line (waiting beats working; "finished" once).
 - `kin-notch-service.ts`: subscribes to the agent hook server and calls the two above.
 
 While a notch is connected, Kin skips its own reminder and meeting toasts (`notifyMeeting`, `notify` in the reminder service). Kin's changes elsewhere: `kin-reminder-service.ts`, `kin-calendar-notify.ts`, `kin-calendar-service.ts` (`openKinMeeting`), `register-kin-handlers.ts` (one `startKinNotch()` line).
 
 Notch files and their owner: everything under `J:\Work\kin-notch` belongs to the notch app; Kin only owns the files listed above.
+
+## Kin voice
+
+Talk to the last chat from any app, and hear Kin. Speech is recognized and spoken on this PC. No agent is asked for the spoken words, so they use no tokens.
+
+- `src/main/kin/voice/`: the system-wide keys (`Ctrl+Shift+Space` talks, `Ctrl+Shift+Alt+Space` reads aloud, Esc only while Kin listens), settings in `userData/kin/voice.json`, names from note folders (file names only), and the small window that shows the state when no notch is connected.
+- `src/renderer/src/kin/voice/`: `kin-voice-session.ts` (one spoken message), `kin-voice-chat.ts` (finds the chat, puts the words in it, sends), `kin-talker.ts` (when Kin speaks), `kin-talk-chats.ts` (chat states and the full last answer), `kin-talk-voice.ts` (the sound), `KinVoiceSettings.tsx`.
+- `src/shared/kin/`: `kin-voice-hold.ts` (words that are never sent by voice alone: `go`, `approved`, guard codes), `kin-voice-names.ts` (spells names right), `kin-talk-text.ts` (what of an answer is spoken; never codes, keys or passwords), `kin-talk-updates.ts` (the short lines).
+- Piper is the talk-back voice. Kin does not contain it: Settings, Voice downloads the engine (`sherpa-onnx` 1.13.8) and the voice (76 MB together) to `userData/kin/piper`. `kin-piper-install.ts` checks the size and the SHA-256. Until then, and on other systems than Windows x64, Kin uses a voice of the system. `kin-piper-worker-entry.ts` runs in its own process, which ends after 1 minute of silence.
+- Licences: the voice `en_US-hfc_female-medium` is CC BY-NC-SA 4.0 (not for commercial use), and the engine contains espeak-ng (GPL). Do not add these files to the repository or to an installer.
+- The notch gets the state as the SSE event `voice`.
 
 ## Google Calendar (feature c1)
 

@@ -3,11 +3,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookOpen,
   CalendarClock,
+  Headphones,
   ListTodo,
   PanelRight,
   Plus,
   Search,
   Settings,
+  Square,
+  Volume2,
+  VolumeX,
   Zap
 } from 'lucide-react'
 import { useAppStore } from '@/store/index'
@@ -21,6 +25,15 @@ import { useKinDeskWorkspaces } from './use-kin-desk-workspaces'
 import { useKinShortcutLabel } from './kin-shortcut-label'
 import { useKinReminders } from '../reminders/use-kin-reminders'
 import { useKinNow } from '../use-kin-now'
+import { useKinVoice } from '../voice/use-kin-voice'
+import {
+  readLastKinAnswer,
+  toggleKinMute,
+  useKinTalk,
+  useKinTalkState
+} from '../voice/use-kin-talk'
+import { useKinVoiceStatus } from '../voice/kin-voice-status'
+import { kinKeyLabel } from '../voice/kin-key-label'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -88,6 +101,11 @@ export function KinTopBar(): React.JSX.Element {
   const setTodayOpen = useKinDeskStore((s) => s.setTodayOpen)
   // Also connects reminders at startup, so a notification click can open the Today column.
   const reminders = useKinReminders()
+  useKinVoice()
+  useKinTalk()
+  const reading = useKinTalkState((s) => s.reading)
+  const voice = useKinVoiceStatus((s) => s.status)
+  const muted = voice?.settings.muted ?? false
   const now = useKinNow(30_000)
   const lateCount = reminders.filter((r) => r.doneAt === null && r.dueAt < now).length
   const searchKeys = useKinShortcutLabel('worktree.palette')
@@ -206,6 +224,17 @@ export function KinTopBar(): React.JSX.Element {
               onClick={() => openSkillsPage()}
             >
               <BookOpen className="size-4" />
+            </IconButton>
+            <IconButton
+              label={reading ? 'Stop reading' : 'Read the last answer'}
+              shortcut={voice?.readKeyReady ? kinKeyLabel(voice.settings.readKey) : undefined}
+              active={reading}
+              onClick={readLastKinAnswer}
+            >
+              {reading ? <Square className="size-4" /> : <Headphones className="size-4" />}
+            </IconButton>
+            <IconButton label={muted ? 'Let Kin speak' : 'Mute Kin'} onClick={toggleKinMute}>
+              {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </IconButton>
             <IconButton label="Today" active={todayOpen} onClick={() => setTodayOpen(!todayOpen)}>
               {todayOpen ? <PanelRight className="size-4" /> : <CalendarClock className="size-4" />}

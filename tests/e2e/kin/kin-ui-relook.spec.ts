@@ -27,7 +27,10 @@ test('Kin relook: pill track, tool group, rail and screenshots', async ({ orcaPa
   // Page buttons sit in one pill group.
   const tools = orcaPage.locator('.kin-tools')
   await expect(tools).toBeVisible()
-  await expect(tools.locator('button')).toHaveCount(5)
+  await expect(tools.locator('button')).toHaveCount(7)
+  await expect(tools.getByRole('button', { name: 'Read the last answer' })).toBeVisible()
+  await tools.getByRole('button', { name: 'Mute Kin' }).click()
+  await expect(tools.getByRole('button', { name: 'Let Kin speak' })).toBeVisible()
 
   // The sidebar's own Search row is hidden in Kin Desk (the top bar has Search).
   await expect(orcaPage.locator('[data-kin-sidebar-search]')).toBeHidden()

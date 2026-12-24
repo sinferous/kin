@@ -16,6 +16,7 @@ import {
 import { VoiceWordsSettings } from './VoiceWordsSettings'
 import { VoiceCleanupSettings } from './VoiceCleanupSettings'
 import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
+import { KinVoiceSettings } from '@/kin/voice/KinVoiceSettings'
 import { VoiceInputSettings } from './VoiceInputSettings'
 import { isSpeechModelDownloading } from './voice-speech-model-rows'
 import { VoiceDictationSettings } from './VoiceDictationSettings'
@@ -332,6 +333,9 @@ export function VoicePane({
           }
         />
       ) : null}
+
+      {/* Kin: talk from any app, and Kin's own voice. */}
+      <KinVoiceSettings />
 
       <VoiceInputSettings
         voiceSettings={voiceSettings}

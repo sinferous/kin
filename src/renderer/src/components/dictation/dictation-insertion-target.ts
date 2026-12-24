@@ -111,7 +111,8 @@ export function captureInsertionTarget(): DictationInsertionTarget | null {
   return readFocusedInsertionTarget()
 }
 
-function readFocusedInsertionTarget(): DictationInsertionTarget | null {
+// Kin: exported so talk-from-anywhere can remember the last chat (src/renderer/src/kin/voice).
+export function readFocusedInsertionTarget(): DictationInsertionTarget | null {
   const activeElement = document.activeElement
 
   if (!activeElement) {

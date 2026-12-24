@@ -36,6 +36,15 @@ export function useKinCalendar(): KinCalendarState {
   return state
 }
 
+/** True while a meeting on the calendar runs (not an all-day event). */
+export function kinMeetingNow(now: number): boolean {
+  connect()
+  return (
+    current.status === 'connected' &&
+    current.meetings.some((m) => !m.allDay && m.startMs <= now && now < m.endMs)
+  )
+}
+
 export function kinCalendarAction(action: KinCalendarAction): void {
   void window.api?.kin?.calendar.action(action).then(publish)
 }
