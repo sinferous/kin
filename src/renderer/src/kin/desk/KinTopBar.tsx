@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarClock,
   Headphones,
+  Inbox,
   ListTodo,
   PanelRight,
   Plus,
@@ -34,6 +35,8 @@ import {
 } from '../voice/use-kin-talk'
 import { useKinVoiceStatus } from '../voice/kin-voice-status'
 import { kinKeyLabel } from '../voice/kin-key-label'
+import { useKinInboxStore } from '../inbox/kin-inbox-store'
+import { useKinInboxWatch } from '../inbox/use-kin-inbox'
 
 /** A hover hint: the name, and the shortcut when one is set. */
 function KinHint(props: {
@@ -103,6 +106,9 @@ export function KinTopBar(): React.JSX.Element {
   const reminders = useKinReminders()
   useKinVoice()
   useKinTalk()
+  useKinInboxWatch()
+  const inboxOpen = useKinInboxStore((s) => s.open)
+  const waiting = useKinInboxStore((s) => s.rows.length)
   const reading = useKinTalkState((s) => s.reading)
   const voice = useKinVoiceStatus((s) => s.status)
   const muted = voice?.settings.muted ?? false
@@ -203,6 +209,25 @@ export function KinTopBar(): React.JSX.Element {
             {searchKeys ? <kbd>{searchKeys}</kbd> : null}
           </button>
           <div className="kin-tools" role="group" aria-label="Pages">
+            <IconButton
+              label="For you"
+              active={inboxOpen}
+              onClick={() => {
+                const inbox = useKinInboxStore.getState()
+                if (inbox.open) {
+                  inbox.close()
+                } else {
+                  inbox.show()
+                }
+              }}
+            >
+              <Inbox className="size-4" />
+              {waiting > 0 ? (
+                <span className="kin-badge tabular-nums" aria-label={`${waiting} waiting`}>
+                  {waiting}
+                </span>
+              ) : null}
+            </IconButton>
             <IconButton
               label="Tasks"
               shortcut={tasksKeys}

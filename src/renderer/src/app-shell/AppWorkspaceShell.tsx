@@ -24,6 +24,7 @@ import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 import { KinTopBar } from '../kin/desk/KinTopBar'
+import { KinForYouPanel } from '../kin/inbox/KinForYouPanel'
 import { KinSidebarRail } from '../kin/desk/KinSidebarRail'
 import { KinTodayColumn } from '../kin/desk/KinTodayColumn'
 
@@ -365,6 +366,7 @@ export function AppWorkspaceShell(props: {
           ) : null}
         </div>
         <KinTodayColumn />
+        <KinForYouPanel />
       </div>
     </RecoverableRenderErrorBoundary>
   )
