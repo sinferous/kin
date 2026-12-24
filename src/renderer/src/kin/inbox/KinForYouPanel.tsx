@@ -28,6 +28,12 @@ function OpenPanel(): React.JSX.Element {
       }
     }
   }, [])
+  // A button that leaves with its row takes the focus with it. Without this, Esc does nothing then.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      panelRef.current?.focus()
+    }
+  }, [rows])
   const tabs: { id: KinInboxTab; label: string; count: number }[] = [
     { id: 'waiting', label: 'Waiting', count: rows.length },
     { id: 'review', label: 'Review', count: 0 }
