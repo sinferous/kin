@@ -9,13 +9,19 @@ The `kin` branch holds every Kin change; `main` mirrors upstream.
 # dev, with its own profile folder (never the installed app's)
 ORCA_DEV_USER_DATA_PATH=J:/Work/kin-profile pnpm dev
 
-# type checks
-node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.node.json --composite false
-node node_modules/typescript/bin/tsc --noEmit -p config/tsconfig.tc.web.json --composite false
+# type checks, all projects (3 GB of memory; plain `tsc` needs 22 GB for the main process)
+pnpm run typecheck
 
 # Kin tests
-node node_modules/vitest/vitest.mjs run src/main/kin src/shared/kin src/renderer/src/kin
+node node_modules/vitest/vitest.mjs run --config config/vitest.config.ts src/main/kin src/shared/kin src/renderer/src/kin config/scripts/kin
+
+# screen tests: they build Kin and use a new profile for each test (SKIP_BUILD=1 keeps the last build)
+npx playwright test --config tests/playwright.config.ts --project=electron-headless tests/e2e/kin --workers 1
 ```
+
+The screen test `kin-looks.spec.ts` takes a picture of each Kin screen, in both themes and two window sizes, and fails on
+cut, covered, overlapping or faint text. Add each new screen there. The tests never use the real Google: a stand-in server
+(`src/main/kin/google/testing/`) takes its place through `KIN_GOOGLE_STAND_IN`, which a packaged Kin ignores.
 
 electron-vite reloads the renderer on save, but not the main process: restart dev after a change in `src/main`.
 
@@ -23,7 +29,7 @@ electron-vite reloads the renderer on save, but not the main process: restart de
 
 Kin code is in its own folders, so upstream merges rarely touch it:
 
-- `src/main/kin/` (media helper, reminders, calendar, IPC), `src/preload/api/kin/`, `src/shared/kin/`,
+- `src/main/kin/` (one folder for each feature, IPC in `register-kin-handlers.ts`), `src/preload/api/kin/`, `src/shared/kin/`,
   `src/renderer/src/kin/`, `resources/kin/media-sessions.ps1`
 
 Kin data on disk (in the profile folder, `userData/kin/`):
@@ -31,6 +37,10 @@ Kin data on disk (in the profile folder, `userData/kin/`):
 - `reminders.json`: reminders and deadlines
 - `google-calendar.bin`: the Google app and sign-in, encrypted by Windows (safeStorage, DPAPI); never copy it off the PC
 - `calendar-alerts.json`: which meeting alerts already showed (no secrets)
+- `voice.json`: the voice settings; `piper/`: the downloaded voice
+- `night.json`: the tasks for the night and their results
+- `presence.json`: when the user was last here, for the morning card
+- `update.json`: the folder with new builds; `update/`: the checked copy of an installer
 
 ## Kin logo
 
@@ -77,6 +87,11 @@ Merge conflicts can only happen in these. Keep each change small and marked with
 | `src/renderer/src/components/dictation/DictationController.tsx`, `dictation-insertion-target.ts`                    | words of a Kin voice message go to the last chat, not to the focused field                                                        |
 | `src/renderer/src/components/settings/voice/VoicePane.tsx`                                                          | shows the Kin voice settings                                                                                                      |
 
+| `src/main/ipc/app.ts`, `src/main/startup/main-window/main-window-actions.ts` | the restart of the one-click update starts the installer |
+| `src/renderer/src/components/settings/general/GeneralPane.tsx` | shows the "Kin updates" settings in place of upstream's update settings |
+| `src/main/star-nag/service.ts`, `landing-github-star-state.ts` | no request for a GitHub star, no star button |
+| `src/renderer/src/components/floating-terminal/trigger/FloatingTerminalToggleButton.tsx` | the round button stays beside the open Today column |
+
 The list comes from `git diff --stat upstream/main..kin -- . ':!src/**/kin/**' ':!resources/kin/**'`. Run it after each merge and update this table.
 
 ## Pull upstream changes
@@ -119,16 +134,39 @@ Talk to the last chat from any app, and hear Kin. Speech is recognized and spoke
 - Licences: the voice `en_US-hfc_female-medium` is CC BY-NC-SA 4.0 (not for commercial use), and the engine contains espeak-ng (GPL). Do not add these files to the repository or to an installer.
 - The notch gets the state as the SSE event `voice`.
 
-## Google Calendar (feature c1)
+## The panel "For you"
 
-Kin reads the primary calendar only, scope `calendar.events.readonly`, through the person's own Google app:
+One panel with three tabs. Code: `src/renderer/src/kin/inbox/`, `review/`, `night/`; rules without a screen in `src/shared/kin/`.
 
-1. Google Cloud Console: new project, enable the Google Calendar API.
+- **Waiting**: each chat that waits for the user (a plan, a safety code, a question, a permission, an open question at the end). `go` and guard codes have a button under the full request. Voice never sends them. There is no button that answers all.
+- **Review**: the designs that Iris checked. `src/main/kin/review/` reads the history file of Iris and never writes it. Approve or Fix sends a message to the chat of the design. By voice: "approve", "next", "fix" and the change.
+- **Tonight**: tasks that run one after the other, each in a new chat. The queue starts only with its button, never by itself and never by voice ("tonight" and a task only adds it). A stuck task does not stop the next one. The PC stays awake while the queue runs. A task that runs during a restart counts as failed.
+
+The morning card (`src/renderer/src/kin/morning/`) shows after a night or a long absence: what is done, what needs the user, and the day.
+
+## One-click update
+
+`pnpm run build:win` writes `dist/Kin-Setup.exe` and `dist/Kin-Setup.json` (build time, commit, SHA-512, and the changes from the
+subjects of the commits: `feat(kin)` is "New", `fix(kin)` is "Repaired", so write these subjects for the user).
+The same facts are in the app as `resources/kin-build.json`.
+
+- An installed Kin looks in the build folder each minute. Settings, General, "Kin updates" changes the folder or turns this off.
+- "Update and restart" copies the installer to `userData/kin/update`, checks the copy, closes Kin and starts the copy. Chats go on: their processes are not part of the app window.
+- Nothing comes from the internet.
+- Dry run: `KIN_UPDATE_DRY_RUN=1` writes `update-dry-run.json` and starts no installer. In development, `KIN_UPDATE_TEST_BUILD` names a JSON file that says which build this Kin is.
+
+## Google Calendar and Google Tasks
+
+Kin shows and changes the primary calendar (scope `calendar.events`) and all task lists (scope `tasks`), through the person's own Google app.
+Kin adds no guests and no Meet link. A change that somebody else made first is not overwritten.
+
+1. Google Cloud Console: new project, enable the **Google Calendar API** and the **Google Tasks API**.
 2. Google Auth Platform: Branding (name Kin), Audience External, then **Publish app** (In production).
    In Testing, Google ends the sign-in after 7 days.
 3. Clients: create a **Desktop app** client, download its JSON.
 4. In Kin: Today column, Connect Google Calendar, pick the JSON, allow access in the browser
    ("Google hasn't verified this app" is expected for a personal app: Advanced, Go to Kin).
+   Allow both accesses. A sign-in from an older Kin can only read the calendar: press "Allow in Google" once.
 
 How the sign-in stays alive: the browser sign-in (PKCE, a one-time local port) gives a refresh token.
 Kin keeps it encrypted in `google-calendar.bin` and trades it for a one-hour access token when needed;
