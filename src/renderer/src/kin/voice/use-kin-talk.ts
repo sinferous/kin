@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import { isDictationUnderway } from '@/components/dictation/dictation-session-machine'
+import { KinTalkLines } from '../../../../shared/kin/kin-talk-lines'
 import { isKinVoiceBusy, KIN_VOICE_IDLE } from '../../../../shared/kin/kin-voice-types'
 import { kinMeetingNow } from '../calendar/use-kin-calendar'
 import { quietKinPlayer } from '../player/kin-player'
@@ -57,6 +58,7 @@ export function useKinTalk(): void {
         sayWithKinVoice(sentence, useKinVoiceStatus.getState().status?.settings.voice ?? ''),
       hush: hushKinVoice,
       lastAnswer: lastKinAnswer,
+      lines: new KinTalkLines(() => useKinVoiceStatus.getState().status?.settings.callMe ?? ''),
       onTalking: (on) => {
         api.talking(on)
         quietKinPlayer(on)

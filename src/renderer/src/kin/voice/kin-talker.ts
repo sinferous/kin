@@ -1,6 +1,7 @@
 // Kin talk: when Kin speaks. Short updates about the chats, and the last answer read aloud.
 // No DOM and no store here, so it is tested on its own; use-kin-talk.ts connects it. Nothing here
 // can reach an agent: the words come from states and answers that Kin already has.
+import type { KinTalkLines } from '../../../../shared/kin/kin-talk-lines'
 import { speakableSentences } from '../../../../shared/kin/kin-talk-text'
 import { KinTalkUpdates, type KinTalkChat } from '../../../../shared/kin/kin-talk-updates'
 
@@ -16,6 +17,8 @@ export type KinTalkerDeps = {
   say: (sentence: string) => Promise<void>
   hush: () => void
   lastAnswer: () => string | null
+  /** The words for an update. */
+  lines: Pick<KinTalkLines, 'line'>
   /** From just before the first word until the last one. */
   onTalking: (on: boolean) => void
   /** Shows why nothing is read. */
@@ -23,12 +26,14 @@ export type KinTalkerDeps = {
 }
 
 export class KinTalker {
-  private readonly updates = new KinTalkUpdates()
+  private readonly updates: KinTalkUpdates
   private run = 0
   private step: 'silent' | 'grouping' | 'update' | 'reading' = 'silent'
   private timer: ReturnType<typeof setTimeout> | null = null
 
-  constructor(private readonly deps: KinTalkerDeps) {}
+  constructor(private readonly deps: KinTalkerDeps) {
+    this.updates = new KinTalkUpdates(deps.lines)
+  }
 
   get reading(): boolean {
     return this.step === 'reading'

@@ -50,6 +50,8 @@ export type KinVoiceSettings = {
   readKey: string
   /** Piper, or the name of a Windows voice. One that is not there: the first English one. */
   voice: string
+  /** What Kin calls the person in its spoken lines; '' is no name. */
+  callMe: string
 }
 
 export type KinVoiceStatus = {
@@ -67,7 +69,8 @@ export const KIN_VOICE_DEFAULTS: KinVoiceSettings = {
   nameFolders: [],
   muted: false,
   readKey: 'Control+Shift+Alt+Space',
-  voice: KIN_PIPER_VOICE
+  voice: KIN_PIPER_VOICE,
+  callMe: 'Boss'
 }
 
 export const KIN_VOICE_IDLE: KinVoiceState = { phase: 'idle', chat: '', text: '' }

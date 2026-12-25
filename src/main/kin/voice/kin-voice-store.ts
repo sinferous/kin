@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
+import { MAX_CALL_ME } from '../../../shared/kin/kin-talk-lines'
 import { KIN_VOICE_DEFAULTS, type KinVoiceSettings } from '../../../shared/kin/kin-voice-types'
 
 const MAX_FOLDERS = 10
@@ -24,7 +25,11 @@ export function mergeKinVoiceSettings(base: KinVoiceSettings, change: unknown): 
       : base.nameFolders,
     muted: typeof c.muted === 'boolean' ? c.muted : base.muted,
     readKey: typeof c.readKey === 'string' ? c.readKey.slice(0, 100) : base.readKey,
-    voice: typeof c.voice === 'string' ? c.voice.slice(0, 200) : base.voice
+    voice: typeof c.voice === 'string' ? c.voice.slice(0, 200) : base.voice,
+    callMe:
+      typeof c.callMe === 'string'
+        ? c.callMe.replace(/\s+/g, ' ').trim().slice(0, MAX_CALL_ME)
+        : base.callMe
   }
 }
 

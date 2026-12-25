@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { KinTalkKind, KinTalkSubject } from '../../../../shared/kin/kin-talk-lines'
 import type { KinTalkChat } from '../../../../shared/kin/kin-talk-updates'
 import { GROUP_MS, KinTalker, type KinTalkQuiet } from './kin-talker'
+
+/** Plain words, so that these tests are about when and what, not about the choice of a line. */
+const lines = {
+  line: (kind: KinTalkKind, { who, many }: KinTalkSubject): string =>
+    kind === 'failed'
+      ? `${who} stopped with an error.`
+      : `${who} ${many ? 'are' : 'is'} ${kind === 'done' ? 'finished' : 'waiting for you'}.`
+}
 
 const chat = (name: string, state: KinTalkChat['state']): KinTalkChat => ({
   key: name,
@@ -21,6 +30,7 @@ function setup(answer: string | null = 'One. Two. Three.') {
     },
     hush: () => done?.(),
     lastAnswer: () => answer,
+    lines,
     onTalking: (on) => (box.talking = on),
     note: (text) => notes.push(text)
   })

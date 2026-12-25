@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { KinTalkLines, type KinTalkKind, type KinTalkSubject } from './kin-talk-lines'
 import { KinTalkUpdates, type KinTalkChat } from './kin-talk-updates'
+
+/** Plain words, so that these tests are about when and what, not about the choice of a line. */
+const lines = {
+  line: (kind: KinTalkKind, { who, many }: KinTalkSubject): string =>
+    kind === 'failed'
+      ? `${who} stopped with an error.`
+      : `${who} ${many ? 'are' : 'is'} ${kind === 'done' ? 'finished' : 'waiting for you'}.`
+}
 
 const chat = (key: string, state: KinTalkChat['state'], more: Partial<KinTalkChat> = {}) => ({
   key,
@@ -9,7 +18,7 @@ const chat = (key: string, state: KinTalkChat['state'], more: Partial<KinTalkCha
 })
 
 function after(...steps: KinTalkChat[][]): string | null {
-  const updates = new KinTalkUpdates()
+  const updates = new KinTalkUpdates(lines)
   steps.forEach((step) => updates.update(step))
   return updates.take()
 }
@@ -28,7 +37,7 @@ describe('KinTalkUpdates', () => {
     expect(after([chat('A', 'waiting'), chat('B', 'done')])).toBeNull()
   })
   it('says each change once', () => {
-    const updates = new KinTalkUpdates()
+    const updates = new KinTalkUpdates(lines)
     updates.update([chat('A', 'working')])
     expect(updates.update([chat('A', 'done')])).toBe(true)
     expect(updates.take()).toBe('A is finished.')
@@ -61,6 +70,12 @@ describe('KinTalkUpdates', () => {
     expect(after([chat('A', 'working', name)], [chat('A', 'done', name)])).toBe(
       'summer launch v2 is finished.'
     )
-    expect(after([chat('~', 'working')], [chat('~', 'done')])).toBe('A chat is finished.')
+    expect(after([chat('~', 'working')], [chat('~', 'done')])).toBe('a chat is finished.')
+  })
+  it('says the name of the person once in a longer line', () => {
+    const updates = new KinTalkUpdates(new KinTalkLines(() => 'Boss'))
+    updates.update([chat('A', 'working'), chat('B', 'working')])
+    updates.update([chat('A', 'done'), chat('B', 'waiting')])
+    expect(updates.take()?.match(/\bBoss\b/g)).toHaveLength(1)
   })
 })

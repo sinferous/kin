@@ -31,6 +31,14 @@ describe('voice settings', () => {
     expect(loadKinVoiceSettings()).toEqual({ ...KIN_VOICE_DEFAULTS, key: 'Alt+K', autoSend: false })
   })
 
+  it('calls the person Boss until there is another name, or none', () => {
+    expect(KIN_VOICE_DEFAULTS.callMe).toBe('Boss')
+    const named = mergeKinVoiceSettings(KIN_VOICE_DEFAULTS, { callMe: '  Captain \n One ' })
+    expect(named.callMe).toBe('Captain One')
+    expect(mergeKinVoiceSettings(named, { callMe: '' }).callMe).toBe('')
+    expect(mergeKinVoiceSettings(named, { callMe: 'x'.repeat(99) }).callMe).toHaveLength(30)
+  })
+
   it('goes back to the defaults when the file is broken', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     saveKinVoiceSettings(KIN_VOICE_DEFAULTS)
@@ -46,6 +54,7 @@ describe('voice settings', () => {
       autoSend: 'yes',
       muted: 1,
       voice: null,
+      callMe: 7,
       nameFolders: ['A', 'A', 7, 'B'],
       extra: true
     })

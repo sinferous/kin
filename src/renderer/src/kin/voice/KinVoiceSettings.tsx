@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import {
 } from '@/components/settings/form-controls/SettingsFormControls'
 import { kinAccelerator, kinKeyLabel } from './kin-key-label'
 import { KIN_PIPER_VOICE, type KinPiperState } from '../../../../shared/kin/kin-piper-types'
+import { KinTalkLines, MAX_CALL_ME } from '../../../../shared/kin/kin-talk-lines'
 import { hushKinVoice, kinTalkVoices, sayWithKinVoice } from './kin-talk-voice'
 import {
   changeKinVoiceSettings,
@@ -24,7 +26,40 @@ import {
   useKinVoiceStatus
 } from './kin-voice-status'
 
-const SAMPLE = 'Hi, I am Kin. Your website chat is finished.'
+/** "Listen" says a different line each time, with the name that is set. */
+const sampleLines = new KinTalkLines(
+  () => useKinVoiceStatus.getState().status?.settings.callMe ?? ''
+)
+
+/** Saved when the person leaves the field or presses Enter. */
+function CallMeField(props: {
+  value: string
+  onChange: (callMe: string) => void
+}): React.JSX.Element {
+  const [text, setText] = useState(props.value)
+  return (
+    <Input
+      className="h-8 w-48"
+      aria-label="What Kin calls you"
+      placeholder="No name"
+      maxLength={MAX_CALL_ME}
+      value={text}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => {
+        const callMe = text.trim()
+        setText(callMe)
+        if (callMe !== props.value) {
+          props.onChange(callMe)
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
 
 /** Click, then press the keys. Esc keeps the old key. */
 function KeyField(props: {
@@ -196,6 +231,13 @@ export function KinVoiceSettings(): React.JSX.Element | null {
           onChange={() => change({ muted: !settings.muted })}
         />
         <SettingsRow
+          label="What Kin calls you"
+          description="Kin says this name when it tells you about a chat. Leave it empty for no name."
+          control={
+            <CallMeField value={settings.callMe} onChange={(callMe) => change({ callMe })} />
+          }
+        />
+        <SettingsRow
           label="Read aloud key"
           description={keyNote(
             status.readKeyReady,
@@ -243,7 +285,8 @@ export function KinVoiceSettings(): React.JSX.Element | null {
                 size="sm"
                 onClick={() => {
                   hushKinVoice()
-                  void sayWithKinVoice(SAMPLE, voice)
+                  const line = sampleLines.line('done', { who: 'your website', many: false })
+                  void sayWithKinVoice(line, voice)
                 }}
               >
                 Listen

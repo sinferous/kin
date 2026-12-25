@@ -1,9 +1,9 @@
 // Kin talk: one short line when a chat finishes, needs the person, or fails. The line is made
 // here from the chat's state and name; no agent is asked, so it uses no tokens.
 
+import type { KinTalkKind, KinTalkLines } from './kin-talk-lines'
 import { isSecretSentence } from './kin-talk-text'
 
-export type KinTalkKind = 'done' | 'waiting' | 'failed'
 export type KinTalkChat = {
   /** One agent in one pane. */
   key: string
@@ -21,6 +21,8 @@ const MAX_NAME = 60
 export class KinTalkUpdates {
   private states = new Map<string, KinTalkChat['state']>()
   private pending = new Map<string, { name: string; kind: KinTalkKind }>()
+
+  constructor(private readonly lines: Pick<KinTalkLines, 'line'>) {}
 
   /** All chats as they are now. True when there is something new to say. */
   update(chats: readonly KinTalkChat[]): boolean {
@@ -58,16 +60,14 @@ export class KinTalkUpdates {
   take(): string | null {
     const all = [...this.pending.values()]
     this.pending.clear()
-    const line = (['failed', 'waiting', 'done'] as const)
-      .map((kind) =>
-        sentence(
-          kind,
-          all.filter((item) => item.kind === kind).map((i) => i.name)
-        )
-      )
-      .filter(Boolean)
-      .join(' ')
-    return line || null
+    const said: string[] = []
+    for (const kind of ['failed', 'waiting', 'done'] as const) {
+      const names = all.filter((item) => item.kind === kind).map((item) => item.name)
+      if (names.length > 0) {
+        said.push(this.lines.line(kind, subject(names), said.length === 0))
+      }
+    }
+    return said.join(' ') || null
   }
 
   /** Forget what waits to be said (muted, in a meeting). */
@@ -86,37 +86,26 @@ function kindOf(chat: KinTalkChat, was: KinTalkChat['state']): KinTalkKind | nul
   return null
 }
 
-function sentence(kind: KinTalkKind, names: string[]): string {
-  if (names.length === 0) {
-    return ''
-  }
+function subject(names: string[]): { who: string; many: boolean } {
   const spoken = [...new Set(names.map(spokenName))]
-  const many = spoken.length > 1
   const who =
     spoken.length > 3
       ? `${names.length} chats`
       : spoken.length > 1
         ? `${spoken.slice(0, -1).join(', ')} and ${spoken.at(-1)}`
         : spoken[0]
-  switch (kind) {
-    case 'done':
-      return `${who} ${many ? 'are' : 'is'} finished.`
-    case 'waiting':
-      return `${who} ${many ? 'are' : 'is'} waiting for you.`
-    case 'failed':
-      return `${who} stopped with an error.`
-  }
+  return { who, many: spoken.length > 1 }
 }
 
-/** A name that looks like a key is not said. "summer-launch_v2" is said as "summer launch v2"; a name with no letters is "A chat". */
+/** A name that looks like a key is not said. "summer-launch_v2" is said as "summer launch v2"; a name with no letters is "a chat". */
 function spokenName(name: string): string {
   if (isSecretSentence(name)) {
-    return 'A chat'
+    return 'a chat'
   }
   const spoken = name
     .replace(/[-_/\\.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_NAME)
-  return /\p{L}/u.test(spoken) ? spoken : 'A chat'
+  return /\p{L}/u.test(spoken) ? spoken : 'a chat'
 }
