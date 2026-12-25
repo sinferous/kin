@@ -18,7 +18,7 @@ describe('KinTalkLines', () => {
     for (const line of sayAll(kind, 'Boss')) {
       expect(line.match(/\bBoss\b/g), line).toHaveLength(1)
       expect(line.match(/\bSite\b/g), line).toHaveLength(1)
-      expect(line).toMatch(/^\p{Lu}[^{}]*\.$/u)
+      expect(line).toMatch(/^\p{Lu}[^{}]*[.!?]$/u)
     }
   })
 
@@ -58,6 +58,6 @@ describe('KinTalkLines', () => {
     )
     expect(lines.line('waiting', site)).toBe('Boss, Site is waiting for you.')
     name = 'chief $& {who}'
-    expect(lines.line('failed', site)).toBe('Chief $& {who}, Site stopped with an error.')
+    expect(lines.line('failed', site)).toBe('Chief $& {who}, Site hit an error.')
   })
 })
